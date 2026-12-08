@@ -4,24 +4,17 @@ The views are csrf_exempt because API-key clients send no cookies.
 Session requests still get a CSRF check (api_auth.csrf_failure).
 """
 
-import csv
-import io
 import json
 import logging
 
-from django.db.models import Value
-from django.db.models.functions import Replace
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from paging import api_auth, ingest, queries, settings_store
+from paging import api_auth, capcodes_csv, ingest, queries, settings_store
 from paging.models import Capcode
 
 log = logging.getLogger(__name__)
-
-CSV_COLUMNS = ('id', 'address', 'alias', 'agency', 'icon', 'color',
-               'pluginconf', 'ignore')
 
 
 def _body(request):
@@ -130,24 +123,6 @@ def message_search(request):
 
 # -- capcodes (admin API used by import.js and contracts C3/C4) -------------
 
-def _capcode_dict(capcode):
-    return {
-        'id': capcode.id, 'address': capcode.address,
-        'alias': capcode.alias, 'agency': capcode.agency,
-        'icon': capcode.icon, 'color': capcode.color,
-        # Legacy stored pluginconf as JSON text; clients expect text.
-        'pluginconf': json.dumps(capcode.pluginconf),
-        'ignore': int(capcode.ignore),
-    }
-
-
-def _capcodes_sorted():
-    """Legacy order: REPLACE(address, '_', '%') ascending."""
-    return Capcode.objects.annotate(
-        specificity=Replace('address', Value('_'), Value('%')),
-    ).order_by('specificity', 'id')
-
-
 def _flag(value):
     return str(value).strip().lower() in ('1', 'true')
 
@@ -159,7 +134,8 @@ def capcodes(request):
     if error:
         return error
     if request.method == 'GET':
-        return JsonResponse([_capcode_dict(c) for c in _capcodes_sorted()],
+        return JsonResponse([capcodes_csv.as_dict(c)
+                             for c in capcodes_csv.sorted_capcodes()],
                             safe=False)
     body = _body(request)
     if not body or not body.get('address') or not body.get('alias'):
@@ -193,6 +169,7 @@ def capcodes(request):
         if not updated:
             return JsonResponse({'message': 'Capcode not found'}, status=404)
         capcode = Capcode.objects.get(pk=capcode_id)
+    settings_store.set_value('aliases.refreshRequired', True)
     return HttpResponse(str(capcode.id))
 
 
@@ -203,6 +180,7 @@ def capcode_refresh(request):
     if error:
         return error
     changed = queries.refresh_aliases()
+    settings_store.set_value('aliases.refreshRequired', False)
     log.info('Alias refresh: %d messages changed', changed)
     return JsonResponse({'status': 'ok'})
 
@@ -213,12 +191,4 @@ def capcode_export(request):
     viewer, error = _admin_gate(request)
     if error:
         return error
-    out = io.StringIO()
-    writer = csv.writer(out, lineterminator='\n')
-    writer.writerow(CSV_COLUMNS)
-    for capcode in _capcodes_sorted():
-        row = _capcode_dict(capcode)
-        # Legacy (json-2-csv) wrote None as the text 'null'.
-        writer.writerow(['null' if row[col] is None else row[col]
-                         for col in CSV_COLUMNS])
-    return JsonResponse({'status': 'ok', 'data': out.getvalue().rstrip('\n')})
+    return JsonResponse({'status': 'ok', 'data': capcodes_csv.export_csv()})

@@ -84,3 +84,16 @@ python manage.py import_legacy --db /old/messages.db \
 | Password rules | at least 6 characters | at least 10 characters, not common, not like the username |
 | Username/email checks while typing (`/auth/userCheck/...`) | open endpoints (showed which accounts exist) | removed; the form shows the error on save |
 | After login | admin to `/admin`, user to `/` | same; a safe `next` URL wins |
+
+## Admin pages (aliases, users)
+
+| Area | Legacy | New |
+|------|--------|-----|
+| Pages | AngularJS + JSON admin API | HTML forms with CSRF tokens |
+| Admin JSON API (`/api/capcodes/:id`, `/api/user...`, `/api/capcodeCheck`, `/api/capcodeImport`) | available | removed; `/api/capcodes` (list, create, update), `/api/capcodeRefresh` and `/api/capcodeExport` stay for import.js and scripts |
+| Alias colour | colour picker | hex code or colour name, with a sample |
+| Alias icon / colour values | any text | checked (Font Awesome name; `#rgb`, `#rrggbb` or a name) |
+| Duplicate alias address | warning, then "Replace Existing" | not saved; "Edit Existing" link |
+| CSV import | rows sent as JSON; no checks | file upload, max 2 MB / 10 000 rows; each row checked like the page; per-alias plugin settings kept when `pluginconf` is empty |
+| User admin | could delete or demote yourself; only user 1 protected | you cannot delete, disable or demote yourself; the last active admin is kept |
+| Admin password reset for a user | any password | password rules apply |

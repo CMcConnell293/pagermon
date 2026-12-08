@@ -36,6 +36,12 @@ DEFAULTS = {
     'messages.iconsize': '',
     'auth.registration': False,
     'plugins': {},
+    # Alias templates: [{name, agency, icon, color, filter}] (legacy
+    # config aliases.templates).
+    'aliases.templates': [],
+    # Set when capcodes change; the admin pages then offer "Refresh
+    # Aliases" (legacy config database.aliasRefreshRequired).
+    'aliases.refreshRequired': False,
 }
 
 

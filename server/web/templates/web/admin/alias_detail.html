@@ -1,0 +1,186 @@
+{% extends "web/base.html" %}
+{% load static pm_tags %}
+{% comment %}Port of legacy templates/admin/aliasDetails.html.{% endcomment %}
+{% block content_class %}container{% endblock %}
+{% block content %}
+<div class="row pm-pt-11"></div>
+<div class="row pm-pt-10">
+  <div class="col-sm-6 col-xs-12">
+    <h4 class="pm-pl-15"><a href="/admin/">Admin</a> / <a href="/admin/aliases">Aliases</a> / {% if alias %}{{ alias.id }}{% else %}New{% endif %}</h4>
+  </div>
+  <div class="col-xs-12">
+    <hr />
+    <form method="post" class="form-horizontal" id="pm-alias-detail">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      <h5>Alias Details</h5>
+      <p>Aliases are ordered so that the closest match takes precedence.<br />
+      Aliases with a full 7 digit capcode will be used first, followed by those with one wildcard, and so on.<br />
+      Those that start with a wildcard will always be ordered last, and thus are only matched with a message if no other alias matches.</p>
+
+      <div class="form-group{% if form.address.errors %} has-error{% elif form.address.value %} has-success{% else %} has-error{% endif %}">
+        <label for="{{ form.address.id_for_label }}" class="col-xs-4 col-sm-3 control-label">Address</label>
+        <div class="col-xs-8 col-sm-9">
+          {{ form.address.as_widget }}
+          <span class="help-block">Capcode address matches based on SQL wildcards - % means 0 or more of any character, _ means one of any character.<br />
+            For example:<br />
+            '%200%' will match messages from '0000200', '2009999', or '0002001'<br />
+            '0200___' will match '0200123', but not '0020012'.</span>
+          {% for error in form.address.errors %}<span class="text-danger pull-left">{{ error }}</span>{% endfor %}
+          {% if existing %}<div class="btn-group pull-right" role="group"><a href="/admin/aliases/{{ existing.id }}" class="btn btn-danger">Edit Existing ({{ existing.alias }})</a></div>{% endif %}
+        </div>
+      </div>
+
+      <div class="form-group{% if form.agency.errors %} has-error{% elif form.agency.value %} has-success{% else %} has-error{% endif %}">
+        <label for="{{ form.agency.id_for_label }}" class="col-xs-4 col-sm-3 control-label">Agency</label>
+        <div class="col-xs-8 col-sm-9">
+          <div class="input-group">
+            {{ form.agency.as_widget }}
+            <span class="input-group-addon"><button type="button" class="btn btn-default" data-pm-open="#pm-template-modal">TEMPLATES</button></span>
+          </div>
+          <span class="help-block">Agency or a high level group for aliases.</span>
+          {% for error in form.agency.errors %}<span class="text-danger pull-left">{{ error }}</span>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group{% if form.icon.errors %} has-error{% endif %}">
+        <label for="{{ form.icon.id_for_label }}" class="col-xs-4 col-sm-3 control-label">Icon</label>
+        <div class="col-xs-8 col-sm-9">
+          <div class="input-group">
+            <span class="input-group-addon">
+              <span class="fa-stack fa-lg fa-fw" id="pm-icon-preview"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-question fa-stack-1x fa-inverse"></i></span>
+            </span>
+            {{ form.icon.as_widget }}
+            <span class="input-group-addon"><button type="button" class="btn btn-default" data-pm-open="#pm-icon-modal">PICK</button></span>
+          </div>
+          <span class="help-block">Fontawesome icon to display with the alias.</span>
+          {% for error in form.icon.errors %}<span class="text-danger pull-left">{{ error }}</span>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group{% if form.color.errors %} has-error{% endif %}">
+        <label for="{{ form.color.id_for_label }}" class="col-xs-4 col-sm-3 control-label">Color</label>
+        <div class="col-xs-8 col-sm-9">
+          <div class="input-group">
+            <span class="input-group-addon pm-colour-sample" id="pm-colour-sample">&nbsp;</span>
+            {{ form.color.as_widget }}
+          </div>
+          <span class="help-block">HTML color to use for the icon and address. Can be a named color or a # color code.</span>
+          {% for error in form.color.errors %}<span class="text-danger pull-left">{{ error }}</span>{% endfor %}
+        </div>
+      </div>
+
+      {% include "accounts/_field_h.html" with field=form.alias help="Text description of the alias." %}
+
+      <div class="form-group{% if form.ignore.value %} has-warning{% endif %}">
+        <label for="{{ form.ignore.id_for_label }}" class="col-xs-4 col-sm-3 control-label">Filter Alias</label>
+        <div class="col-xs-8 col-sm-9">
+          <div class="checkbox">
+            <label>{{ form.ignore.as_widget }} Ignore messages matching this alias.</label>
+            <span class="help-block">New messages that come in matching this alias are not stored in the database, but existing messages will not be deleted.</span>
+          </div>
+        </div>
+      </div>
+
+      <h4>Plugins</h4>
+      {% for plugin, names in form.plugin_sections %}
+      <div class="plugin-group" data-pm-plugin="{{ plugin.name }}">
+        <hr />
+        <div class="row">
+          <div class="col-xs-12 col-sm-6"><h5>{{ plugin.name }}</h5><p><em>{{ plugin.description }}</em></p></div>
+        </div>
+        {% for name in names %}{% with field=form|get_field:name %}
+        <div class="form-group{% if field.errors %} has-error{% endif %}"{% if not forloop.first %} data-pm-plugin-option{% endif %}>
+          <label for="{{ field.id_for_label }}" class="col-xs-4 col-sm-3 control-label">{{ field.label }}</label>
+          <div class="col-xs-8 col-sm-9">
+            {% if field.widget_type == 'checkbox' %}
+            <div class="checkbox"><label>{{ field.as_widget }} {{ field.help_text }}</label></div>
+            {% else %}
+            {{ field.as_widget }}<span class="help-block">{{ field.help_text }}</span>
+            {% endif %}
+            {% for error in field.errors %}<span class="text-danger pull-left">{{ error }}</span>{% endfor %}
+          </div>
+        </div>
+        {% endwith %}{% endfor %}
+      </div>
+      {% empty %}
+      <p class="text-muted">No enabled plugins have alias settings. Enable plugins in <a href="/admin/settings">Settings</a>.</p>
+      {% endfor %}
+
+      <div class="btn-group-vertical" id="buttons-aliasDetail">
+        {% if alias %}<button type="submit" form="pm-alias-delete" class="btn btn-danger">Delete</button>{% endif %}
+        <a href="{% if alias %}/admin/aliases/{{ alias.id }}{% else %}/admin/aliases/new{% endif %}" class="btn btn-warning">Reset</a>
+        <button type="submit" class="btn btn-success">Save</button>
+      </div>
+    </form>
+    {% if alias %}<form method="post" action="/admin/aliases/{{ alias.id }}/delete" id="pm-alias-delete" class="hidden" data-pm-confirm="Delete this alias?">{% csrf_token %}</form>{% endif %}
+  </div>
+</div>
+
+<div class="btn-group-vertical" id="buttons-capcodes">
+  {% if refresh_required %}<button type="submit" form="pm-refresh-form" class="btn btn-warning">Refresh Aliases</button>{% endif %}
+  {% if alias %}<a href="/admin/aliases/new" class="btn btn-success">Add New</a>{% endif %}
+</div>
+<form method="post" action="/admin/aliases/refresh" id="pm-refresh-form" class="hidden">{% csrf_token %}<input type="hidden" name="back" value="{{ request.path }}"></form>
+
+<div class="modal fade" tabindex="-1" role="dialog" aria-hidden="true" id="pm-icon-modal">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header pm-modal-header">
+        <span class="modal-title pm-modal-title">Select Alias Icon:</span>
+        <button type="button" class="close" data-pm-dismiss aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        <div class="input-group">
+          <span class="input-group-addon"><i class="glyphicon glyphicon-filter"></i></span>
+          <input type="text" class="form-control" placeholder="Filter" id="pm-icon-filter">
+        </div>
+      </div>
+      <div class="modal-body pm-modal-scroll" id="pm-icon-grid" data-icons-url="{% static 'web/js/fa-icons.json' %}"></div>
+      <div class="modal-footer">
+        <span class="modal-title pm-icon-name" id="pm-icon-name"></span>
+        <button type="button" class="btn btn-default" data-pm-dismiss>Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" tabindex="-1" role="dialog" aria-hidden="true" id="pm-template-modal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header pm-modal-header">
+        <span class="modal-title pm-modal-title">Select Alias Template:</span>
+        <button type="button" class="close" data-pm-dismiss aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        <div class="input-group">
+          <span class="input-group-addon"><i class="glyphicon glyphicon-filter"></i></span>
+          <input type="text" class="form-control" placeholder="Filter" data-pm-filter="#pm-template-table">
+        </div>
+      </div>
+      <div class="modal-body pm-modal-scroll pm-pt-0">
+        <table class="table table-condensed table-hover table-striped valign" id="pm-template-table">
+          <thead class="thead-default"><tr>
+            <th class="text-center">Color</th><th class="text-center">Icon</th><th class="text-center">Agency</th><th class="text-center">Filter</th><th class="text-center">Name</th>
+          </tr></thead>
+          <tbody>
+          {% for template in templates %}
+            <tr class="clickable-td" data-pm-template data-agency="{{ template.agency|default:'' }}" data-icon="{{ template.icon|default:'' }}" data-color="{{ template.color|default:'' }}" data-filter="{% if template.filter %}1{% else %}0{% endif %}">
+              <td class="shrink" data-pm-bg="{{ template.color|default:'transparent' }}"><span class="{% if template.color %}pm-on-colour{% endif %}"><strong>{{ template.color|default:'' }}</strong></span></td>
+              <td class="shrink">{% if template.icon %}<span class="fa-stack fa-lg fa-fw" data-pm-fg="{{ template.color|default:'transparent' }}"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-{{ template.icon }} fa-stack-1x fa-inverse"></i></span>{% endif %} <span class="pm-agency">{{ template.icon|default:'' }}</span></td>
+              <td class="shrink"><strong>{{ template.agency|default:'' }}</strong></td>
+              <td class="shrink">{% if template.filter %}<i class="fa fa-exclamation-circle text-danger"></i>{% else %}<i class="fa fa-circle text-success"></i>{% endif %}</td>
+              <td class="expand pm-link-cell">{{ template.name|default:'' }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5">No templates. Add them in <a href="/admin/settings">Settings</a>.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-default" data-pm-dismiss>Close</button></div>
+    </div>
+  </div>
+</div>
+{% include "web/admin/confirm_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'web/js/admin.js' %}" defer></script>
+{% endblock %}

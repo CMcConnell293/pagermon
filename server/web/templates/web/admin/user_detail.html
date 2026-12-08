@@ -1,0 +1,76 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% comment %}Port of legacy templates/admin/userDetails.html.{% endcomment %}
+{% block content_class %}container{% endblock %}
+{% block content %}
+<div class="row pm-pt-11"></div>
+<div class="row pm-pt-10">
+  <div class="col-sm-6 col-xs-12">
+    <h4 class="pm-pl-15"><a href="/admin/">Admin</a> / <a href="/admin/users">Users</a> / {% if target %}{{ target.username }}{% else %}New{% endif %}</h4>
+  </div>
+  <div class="col-xs-12">
+    <hr />
+    <form method="post" class="form-horizontal">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+      <h5>User Details</h5>
+      {% include "accounts/_field_h.html" with field=form.username help="Required" %}
+      {% include "accounts/_field_h.html" with field=form.first_name help="Required" %}
+      {% include "accounts/_field_h.html" with field=form.last_name %}
+      {% include "accounts/_field_h.html" with field=form.email help="Required" %}
+      {% if form.password %}{% include "accounts/_field_h.html" with field=form.password help="Required" %}{% endif %}
+      <div class="form-group">
+        <label for="{{ form.role.id_for_label }}" class="col-xs-4 col-sm-3 control-label">User Role</label>
+        <div class="col-xs-8 col-sm-9">{{ form.role.as_widget }}<span class="help-block"></span></div>
+      </div>
+      <div class="form-group">
+        <label for="{{ form.status.id_for_label }}" class="col-xs-4 col-sm-3 control-label">User Status</label>
+        <div class="col-xs-8 col-sm-9">{{ form.status.as_widget }}<span class="help-block"></span></div>
+      </div>
+      {% if target %}
+      <div class="form-group">
+        <label class="col-xs-4 col-sm-3 control-label">Last Logon Date</label>
+        <div class="col-xs-8 col-sm-9">
+          <div class="input-group"><input class="form-control" type="text" value="{{ target.last_login|default_if_none:''|date:'Y-m-d H:i' }}" readonly></div>
+          <span class="help-block">Last Logon Date for user</span>
+        </div>
+      </div>
+      {% endif %}
+      <div class="btn-group-vertical" id="buttons-aliasDetail">
+        {% if target %}<button type="submit" form="pm-user-delete" class="btn btn-danger">Delete</button>
+        <button type="button" class="btn btn-warning" data-pm-open="#pm-password-modal">Reset Password</button>{% endif %}
+        <button type="submit" class="btn btn-success">Save</button>
+      </div>
+    </form>
+    {% if target %}<form method="post" action="/admin/users/{{ target.id }}/delete" id="pm-user-delete" class="hidden" data-pm-confirm="Delete this user?">{% csrf_token %}</form>{% endif %}
+  </div>
+</div>
+
+{% if password_form %}
+<div class="modal fade" tabindex="-1" role="dialog" aria-hidden="true" id="pm-password-modal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="/admin/users/{{ target.id }}/password">
+        {% csrf_token %}
+        <div class="modal-header"><h5 class="modal-title">Password Reset</h5></div>
+        <div class="modal-body">
+          <div class="row pm-pt-10"><div class="col-xs-12"><div class="col-xs-12 col-md-offset-2 col-md-8">
+            {% include "accounts/_field_v.html" with field=password_form.new_password1 %}
+            {% include "accounts/_field_v.html" with field=password_form.new_password2 %}
+          </div></div></div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-default">Ok</button>
+          <button type="button" class="btn btn-primary" data-pm-dismiss>Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% include "web/admin/confirm_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'web/js/admin.js' %}" defer></script>
+{% endblock %}

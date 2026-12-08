@@ -257,6 +257,10 @@ def import_config(config, report):
             report.warn('setting %s has an unexpected value %r; the default '
                         'is used' % (dotted, value))
 
+    if str((config.get('database') or {}).get('aliasRefreshRequired')) \
+            == '1':
+        settings_store.set_value('aliases.refreshRequired', True)
+
     keys = (config.get('auth') or {}).get('keys') or []
     seen = set()
     for entry in keys:

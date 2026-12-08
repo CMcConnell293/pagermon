@@ -10,6 +10,7 @@ from django.views.generic.base import RedirectView
 
 from accounts import views as account_views
 from paging import api_views
+from web import admin_views
 from web import views as web_views
 
 urlpatterns = [
@@ -26,6 +27,26 @@ urlpatterns = [
     re_path(r'^auth/profile/?$', account_views.profile_view),
     re_path(r'^auth/reset/?$', account_views.password_view),
     re_path(r'^auth/register/?$', account_views.register_view),
+    # Admin pages.
+    re_path(r'^admin/?$', admin_views.admin_home),
+    re_path(r'^admin/aliases/?$', admin_views.aliases),
+    re_path(r'^admin/aliases/delete$', admin_views.aliases_delete),
+    re_path(r'^admin/aliases/refresh$', admin_views.aliases_refresh),
+    re_path(r'^admin/aliases/export$', admin_views.aliases_export),
+    re_path(r'^admin/aliases/import$', admin_views.aliases_import),
+    re_path(r'^admin/aliases/new/?$', admin_views.alias_detail),
+    re_path(r'^admin/aliases/(?P<alias_id>\d+)/?$',
+            admin_views.alias_detail),
+    re_path(r'^admin/aliases/(?P<alias_id>\d+)/delete$',
+            admin_views.alias_delete),
+    re_path(r'^admin/users/?$', admin_views.users),
+    re_path(r'^admin/users/delete$', admin_views.users_delete),
+    re_path(r'^admin/users/new/?$', admin_views.user_detail),
+    re_path(r'^admin/users/(?P<user_id>\d+)/?$', admin_views.user_detail),
+    re_path(r'^admin/users/(?P<user_id>\d+)/delete$',
+            admin_views.user_delete),
+    re_path(r'^admin/users/(?P<user_id>\d+)/password$',
+            admin_views.user_password),
     # Pages.
     re_path(r'^$', web_views.messages, name='messages'),
     re_path(r'^(?P<page>\d+)/?$', web_views.messages),

@@ -1,0 +1,127 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% comment %}Port of legacy templates/admin/aliases.html.{% endcomment %}
+{% block content_class %}container{% endblock %}
+{% block content %}
+<div class="row pm-pt-11"></div>
+{% if import_error %}
+<div class="alert alert-danger alert-dismissable alert-fixed fade in">
+  <button type="button" class="close" data-pm-close-alert aria-label="Close">&times;</button>
+  <strong>{{ import_error }}</strong>
+</div>
+{% endif %}
+<div class="row pm-pt-10">
+  <div class="col-sm-6 col-xs-12">
+    <h4 class="pm-pl-15"><a href="/admin/">Admin</a> / Aliases</h4>
+  </div>
+  <div class="col-xs-12">
+    <hr />
+    <div class="input-group">
+      <span class="input-group-addon"><i class="glyphicon glyphicon-filter"></i></span>
+      <input type="text" class="form-control" placeholder="Filter" data-pm-filter="#pm-alias-table">
+    </div>
+  </div>
+</div>
+
+<form method="post" action="/admin/aliases/delete" id="pm-alias-form" data-pm-confirm="Delete the selected aliases?">
+{% csrf_token %}
+<div class="row">
+  <div class="col-xs-12">
+    <p></p>
+    <table class="table table-condensed table-hover table-striped valign" id="pm-alias-table">
+      <thead class="thead-default">
+        <tr>
+          <th></th>
+          <th class="text-center">ID</th>
+          <th class="text-center">Address</th>
+          <th class="text-center">Color</th>
+          <th class="text-center">Icon</th>
+          <th class="text-center">Agency</th>
+          <th class="text-center">Filter</th>
+          <th class="text-center">Alias</th>
+          <th class="text-center">Show messages</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for alias in aliases %}
+        <tr>
+          <td class="shrink"><input type="checkbox" name="selected" value="{{ alias.id }}" data-pm-select></td>
+          <td class="shrink clickable-td pm-link-cell" data-pm-href="/admin/aliases/{{ alias.id }}"><span class="pm-mono"><strong>{{ alias.id }}</strong></span></td>
+          <td class="shrink clickable-td pm-link-cell" data-pm-href="/admin/aliases/{{ alias.id }}"><span class="pm-mono"><strong>{{ alias.address }}</strong></span></td>
+          <td class="shrink" data-pm-bg="{{ alias.color|default:'transparent' }}"><span class="{% if alias.color %}pm-on-colour{% endif %}"><strong>{{ alias.color|default:'' }}</strong></span></td>
+          <td class="shrink">
+            {% if alias.icon %}<span class="fa-stack fa-lg fa-fw" data-pm-fg="{{ alias.color|default:'transparent' }}"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-{{ alias.icon }} fa-stack-1x fa-inverse"></i></span>{% endif %}
+            <span class="pm-agency">{{ alias.icon|default:'' }}</span>
+          </td>
+          <td class="shrink"><strong>{{ alias.agency|default:'' }}</strong></td>
+          <td class="shrink">{% if alias.ignore %}<i class="fa fa-exclamation-circle text-danger"></i>{% else %}<i class="fa fa-circle text-success"></i>{% endif %}</td>
+          <td class="expand clickable-td pm-link-cell" data-pm-href="/admin/aliases/{{ alias.id }}">{{ alias.alias }}</td>
+          <td class="shrink clickable-td" data-pm-href="/?alias={{ alias.id }}"><i class="glyphicon glyphicon-filter"></i></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</form>
+
+<div class="btn-group-vertical" id="buttons-functions">
+  <button type="button" class="btn btn-success" data-pm-open="#pm-import-modal">Import Aliases</button>
+  <a href="/admin/aliases/export" class="btn btn-success">Export Aliases</a>
+</div>
+<div class="btn-group-vertical" id="buttons-management">
+  <button type="submit" form="pm-alias-form" class="btn btn-danger" data-pm-needs-selection disabled>Delete Selected</button>
+  {% if refresh_required %}<button type="submit" form="pm-refresh-form" class="btn btn-warning">Refresh Aliases</button>{% endif %}
+  <a class="btn btn-success" href="/admin/aliases/new">Add New</a>
+</div>
+<form method="post" action="/admin/aliases/refresh" id="pm-refresh-form" class="hidden">{% csrf_token %}</form>
+
+<div class="modal fade" tabindex="-1" role="dialog" aria-hidden="true" id="pm-import-modal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" action="/admin/aliases/import" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="modal-header"><h5 class="modal-title">Import Aliases</h5></div>
+        <div class="modal-body">
+          <p><input type="file" name="importcsv" accept=".csv,text/csv" required></p>
+          <p>CSV file to be imported</p>
+          <p>Available Columns: address, alias, agency, color, icon, ignore, pluginconf</p>
+          <p>Required columns are "address" and "alias", all others are optional.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-success">Import</button>
+          <button type="button" class="btn btn-danger" data-pm-dismiss>Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% if import_results is not None %}
+<div class="modal fade" tabindex="-1" role="dialog" aria-hidden="true" id="pm-import-results" data-pm-show-on-load>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Import Results</h5></div>
+      <div class="modal-body">
+        <table class="table table-striped">
+          <thead><tr><th>Address</th><th>Alias</th><th>Result</th></tr></thead>
+          <tbody>
+          {% for address, alias, result in import_results %}
+            <tr><td>{{ address }}</td><td>{{ alias }}</td><td>{{ result }}</td></tr>
+          {% empty %}
+            <tr><td colspan="3">No rows in the file.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-success" data-pm-dismiss>OK</button></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% include "web/admin/confirm_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'web/js/admin.js' %}" defer></script>
+{% endblock %}

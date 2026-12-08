@@ -102,6 +102,7 @@
     modal.addEventListener('click', function (event) {
       if (event.target === modal) { hide(); }
     });
+    return hide;
   };
 
   document.addEventListener('DOMContentLoaded', function () {

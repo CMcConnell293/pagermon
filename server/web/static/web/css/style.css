@@ -466,6 +466,22 @@ body {
 .pm-pt-10 { padding-top: 10px; }
 .pm-pt-11 { padding-top: 11px; }
 .pm-pl-15 { padding-left: 15px; }
+.pm-pt-0 { padding-top: 0; }
+.pm-pt-15 { padding-top: 15px; }
+.pm-link-cell { color: Maroon; }
+.pm-mono { font-family: monospace; }
+.pm-on-colour { color: white; }
+.pm-colour-sample { min-width: 40px; }
+.pm-modal-header { padding: 5px 15px; border-bottom: 1px solid #dddddd; }
+.pm-modal-title { font-size: 20px; }
+.pm-modal-header .close { padding: 5px; }
+.pm-modal-scroll { overflow-y: auto; height: calc(100vh - 215px); }
+.pm-icon-name { font-size: 16px; padding-right: 15px; }
+/* Legacy inline <style> of aliasDetails.html (icon picker). */
+.faHelperBlock { display: inline-block; text-align: center; width: 60px;
+  padding: 10px 0; height: 60px; border-radius: 10px; cursor: pointer; }
+.faHelperBlock:hover { background-color: #ffffe0; }
+.faHelperIcon { font-size: 24pt; }
 
 /* Navbar hide/show (legacy: jQuery animate "fast" = 200 ms). */
 .navbar-fixed-top, #content { transition: margin-top 0.2s; }

@@ -1,0 +1,64 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% comment %}Port of legacy templates/admin/users.html.{% endcomment %}
+{% block content_class %}container{% endblock %}
+{% block content %}
+<div class="row pm-pt-11"></div>
+<div class="row pm-pt-10">
+  <div class="col-sm-6 col-xs-12">
+    <h4 class="pm-pl-15"><a href="/admin/">Admin</a> / Users</h4>
+  </div>
+  <div class="col-xs-12">
+    <hr />
+    <div class="input-group">
+      <span class="input-group-addon"><i class="glyphicon glyphicon-filter"></i></span>
+      <input type="text" class="form-control" placeholder="Filter" data-pm-filter="#pm-user-table">
+    </div>
+  </div>
+</div>
+<form method="post" action="/admin/users/delete" id="pm-user-form" data-pm-confirm="Delete the selected users?">
+{% csrf_token %}
+<div class="row">
+  <div class="col-xs-12">
+    <p></p>
+    <table class="table table-condensed table-hover table-striped valign" id="pm-user-table">
+      <thead class="thead-default">
+        <tr>
+          <th></th>
+          <th class="text-center">ID</th>
+          <th class="text-center">Username</th>
+          <th class="text-center">Given Name</th>
+          <th class="text-center">Surname</th>
+          <th class="text-center">Email</th>
+          <th class="text-center">Role</th>
+          <th class="text-center">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td class="shrink"><input type="checkbox" name="selected" value="{{ u.id }}" data-pm-select></td>
+          <td class="shrink clickable-td pm-link-cell" data-pm-href="/admin/users/{{ u.id }}"><span class="pm-mono"><strong>{{ u.id }}</strong></span></td>
+          <td class="shrink clickable-td pm-link-cell" data-pm-href="/admin/users/{{ u.id }}"><span class="pm-mono"><strong>{{ u.username }}</strong></span></td>
+          <td class="shrink clickable-td pm-link-cell" data-pm-href="/admin/users/{{ u.id }}"><span class="pm-mono"><strong>{{ u.first_name }}</strong></span></td>
+          <td class="shrink clickable-td pm-link-cell" data-pm-href="/admin/users/{{ u.id }}"><span class="pm-mono"><strong>{{ u.last_name }}</strong></span></td>
+          <td class="shrink clickable-td pm-link-cell" data-pm-href="/admin/users/{{ u.id }}"><span class="pm-mono"><strong>{{ u.email }}</strong></span></td>
+          <td class="shrink clickable-td pm-link-cell" data-pm-href="/admin/users/{{ u.id }}"><span class="pm-mono"><strong>{{ u.role }}</strong></span></td>
+          <td class="shrink clickable-td pm-link-cell" data-pm-href="/admin/users/{{ u.id }}"><span class="pm-mono"><strong>{% if u.is_active %}active{% else %}disabled{% endif %}</strong></span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</form>
+<div class="btn-group-vertical" id="buttons-management">
+  <button type="submit" form="pm-user-form" class="btn btn-danger" data-pm-needs-selection disabled>Delete Selected</button>
+  <a href="/admin/users/new" class="btn btn-success">Add New</a>
+</div>
+{% include "web/admin/confirm_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'web/js/admin.js' %}" defer></script>
+{% endblock %}
