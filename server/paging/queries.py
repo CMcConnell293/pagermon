@@ -171,11 +171,14 @@ def list_messages(viewer, page, limit, since_id=None):
 
 
 def search_messages(viewer, page, limit, q='', agency='', address='',
-                    alias=''):
+                    alias='', since_id=None):
     """Legacy semantics: if q is set, the other filters are not used."""
     settings = settings_store.get_all()
     join, where = _visibility(viewer, settings)
     params = []
+    if since_id is not None:
+        where = where + ['m.id > %s']
+        params.append(since_id)
     from_sql = 'messages m ' + join
     query = fts_query(q) if q else ''
     if q and not query:

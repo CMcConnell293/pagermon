@@ -25,6 +25,8 @@ rewrite. Change it when a decision changes.
 | D16 | Shell plugin: legacy argv (`$1` address, `$2` message, `$3` JSON) and the JSON on stdin. |
 | D17 | After-plugin pool: 4 workers, 200 queued jobs max; HTTP 5 s, SMTP 10 s, Shell 10 s. |
 | D18 | The container runs with an init process (reaps stopped Shell children). |
+| D19 | UI: server-rendered page + small vanilla JS (no htmx, no jQuery, no build step). Vendored: Bootswatch Paper 3.3.7 CSS, Roboto, Font Awesome 5.15.4 Free + v4 shims (server/web/static/vendor/VENDOR.md). |
+| D20 | Static files by WhiteNoise; admin HTML sanitised by nh3. CSP without inline script or style. |
 
 ## 2. Contracts that must not change
 
@@ -103,8 +105,9 @@ restarts. This is the same as legacy.
 ## 7. Frontend
 
 Server-rendered Django templates, vendored Bootswatch Paper (Bootstrap 3)
-CSS, Font Awesome Free and htmx. Widget replacements (popovers, colour
-picker, sortable list) need owner approval for look.
+CSS, Roboto and Font Awesome 5.15.4 Free, and small vanilla JS files
+(D19). Widget replacements (popovers, colour picker, sortable list) need
+owner approval for look.
 
 ## 8. Tests
 
@@ -123,7 +126,7 @@ picker, sortable list) need owner approval for look.
    contract check passes (0 failures, with `contract/changes.json`).
    `contract/concurrency.py` checks parallel duplicate POSTs.
 4. Done: plugins (docs/PLUGINS.md).
-5. UI pages, one by one, with owner review. Remaining admin API
+5. UI pages, one by one, with owner review. Done: Messages page. Remaining admin API
    (users, capcode detail/delete/import) as the UI needs it.
 6. Reader.
 7. Docker image, MIGRATING.md (started), PLUGINS.md.

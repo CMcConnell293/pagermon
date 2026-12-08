@@ -1,0 +1,83 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% comment %}
+Port of legacy views/index.ejs. The table body, pagination and popovers
+are filled by web/js/messages.js from the JSON API. Message text is
+always set with textContent (never as HTML).
+{% endcomment %}
+
+{% block content %}
+{% if front_popup %}
+<div class="modal fade" tabindex="-1" role="dialog" aria-hidden="true" id="discModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-pm-dismiss>x</button>
+        <h4 class="modal-title"><i class="fa fa-exclamation-circle"></i>{{ front_popup_title }}</h4>
+      </div>
+      <div class="modal-body">{{ front_popup_html|safe }}</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default ok" data-pm-dismiss data-pm-remember>Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div id="pm-loading" class="loading hidden"><i class="fa fa-spinner fa-spin"></i></div>
+<p></p>
+<div class="row">
+  {% if search_top %}{% include "web/search_form.html" %}{% endif %}
+  <table class="table table-condensed table-hover table-striped valign">
+    <thead class="thead-default">
+      <tr>
+        <th colspan="2">
+          <div class="btn-group">
+            <button type="button" class="btn btn-default btn-sm" id="pm-refresh" aria-label="Refresh" title="Refresh Messages"><i class="fa fa-refresh" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-default btn-sm hidden" id="pm-notify" aria-label="Notifications" title="Toggle Browser Notifications"><i class="fa fa-bell" aria-hidden="true"></i></button>
+            <span class="dropdown">
+              <button class="btn btn-default btn-sm dropdown-toggle" type="button" data-pm-dropdown title="Message Limit"><span id="pm-limit-label"></span> <span class="caret"></span></button>
+              <ul class="dropdown-menu pm-limit-menu" role="menu" id="pm-limit-menu">
+                <li><a href="#" data-limit="10">10</a></li>
+                <li><a href="#" data-limit="20">20</a></li>
+                <li><a href="#" data-limit="50">50</a></li>
+                <li><a href="#" data-limit="100">100</a></li>
+              </ul>
+            </span>
+          </div>
+        </th>
+        {% if show_source %}<th class="noMobile noSmall text-center">Src</th>{% endif %}
+        {% if show_capcode %}<th class="noMobile text-center">Capcode</th>{% endif %}
+        <th class="noMobile noSmall"></th>
+        <th class="noMobile noSmall"></th>
+        <th class="text-center">Message
+          <span id="pm-filter" class="pull-left pm-filter hidden">
+            <strong>Filter:</strong> <a href="/" class="btn btn-primary btn-xs"><span id="pm-filter-text"></span> <i class="fa fa-fw fa-times"></i></a>
+          </span>
+        </th>
+      </tr>
+    </thead>
+    <tbody id="pm-messages"></tbody>
+  </table>
+</div>
+<div class="row hidden" id="pm-empty">
+  <div class="col-sm-8 col-sm-offset-2 pm-empty">
+    <h4>No messages found!</h4>
+    <div id="pm-empty-query" class="hidden"><p>Consider broadening your search terms and try again.</p></div>
+    <div id="pm-empty-none" class="hidden"><p>Have you loaded any message data yet?</p>
+      <p>If you believe you reached this message by error, <a href="https://github.com/pagermon/pagermon/issues" target="_blank" rel="noreferrer">log an issue.</a></p>
+    </div>
+  </div>
+</div>
+{% if not search_top %}{% include "web/search_form.html" %}{% endif %}
+<div class="row">
+  <div class="text-center col-xs-10 col-xs-offset-1 col-lg-6 col-lg-offset-3">
+    <ul class="pagination hidden" id="pm-pagination"></ul>
+  </div>
+</div>
+{{ page_config|json_script:"pm-config" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'web/js/messages.js' %}" defer></script>
+{% endblock %}

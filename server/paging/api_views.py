@@ -51,6 +51,14 @@ def _admin_gate(request):
     return viewer, api_auth.csrf_failure(request, viewer)
 
 
+def _since_id(request):
+    """Additive polling parameter; invalid values are ignored."""
+    raw = request.GET.get('since_id')
+    if raw is not None and raw.strip().isdigit():
+        return int(raw)
+    return None
+
+
 def _page_args(request):
     settings = settings_store.get_all()
     return (queries.parse_page(request.GET.get('page')),
@@ -68,10 +76,8 @@ def messages(request):
     if error:
         return error
     page, limit = _page_args(request)
-    since_id = None
-    raw_since = request.GET.get('since_id')
-    if raw_since is not None and raw_since.strip().isdigit():
-        since_id = int(raw_since)
+    since_id = _since_id(request)
+    if since_id is not None:
         page = 0
     return JsonResponse(queries.list_messages(viewer, page, limit,
                                               since_id=since_id))
@@ -112,10 +118,14 @@ def message_search(request):
     if error:
         return error
     page, limit = _page_args(request)
+    since_id = _since_id(request)
+    if since_id is not None:
+        page = 0
     get = request.GET
     return JsonResponse(queries.search_messages(
         viewer, page, limit, q=get.get('q', ''), agency=get.get('agency', ''),
-        address=get.get('address', ''), alias=get.get('alias', '')))
+        address=get.get('address', ''), alias=get.get('alias', ''),
+        since_id=since_id))
 
 
 # -- capcodes (admin API used by import.js and contracts C3/C4) -------------

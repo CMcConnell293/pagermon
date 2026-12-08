@@ -60,3 +60,14 @@ python manage.py import_legacy --db /old/messages.db \
 **Action for SMTP users with a self-signed relay certificate:** set
 "Allow invalid certificate" in the SMTP plugin settings, or mail fails
 (the error is in the log).
+
+## Messages page
+
+| Area | Legacy | New |
+|------|--------|-----|
+| Live updates | socket.io push | polling every 5 s (`PAGERMON_POLL_SECONDS`), page 1 only, as legacy |
+| Message text | `<` and `>` shown as spaces; live messages inserted as HTML (XSS) | shown exactly, always as text |
+| Highlight words (replaceText) | Bootstrap tooltip | browser tooltip (title) |
+| External files | CDNs, Google Fonts, Font Awesome kit, Google Analytics | none; all files are served by PagerMon |
+| Front-page popup HTML | raw | sanitised (no scripts, no styles) |
+| `faKey`, Google Analytics settings | used | not used |

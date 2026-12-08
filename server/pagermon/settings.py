@@ -71,10 +71,13 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'accounts',
     'paging',
+    'web',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'web.middleware.ContentSecurityPolicyMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -146,7 +149,26 @@ USE_I18N = False
 USE_TZ = True
 
 STATIC_URL = 'static/'
+_STATIC_MANIFEST = os.environ.get('PAGERMON_STATIC_MANIFEST') == '1'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+if not _STATIC_MANIFEST and not STATIC_ROOT.exists():
+    STATIC_ROOT = None  # No collectstatic yet: serve from the app dirs.
+# Hashed file names + long cache headers after `collectstatic`. Tests
+# and runserver use the plain finders.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        if _STATIC_MANIFEST else
+        'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
+# Without collectstatic (development, tests), serve from the app dirs.
+WHITENOISE_USE_FINDERS = True
+
+# How often the Messages page asks for new messages (seconds).
+PAGERMON_POLL_SECONDS = int(os.environ.get('PAGERMON_POLL_SECONDS', '5'))
+PAGERMON_VERSION = '1.0.0-dev'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 

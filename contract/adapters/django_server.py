@@ -110,13 +110,14 @@ class DjangoAdapter(object):
 
     def apply_settings(self, settings):
         if settings:
-            self._manage(['shell', '-c', APPLY_SETTINGS], self.data_dir,
-                         CT_SETTINGS=json.dumps(settings))
+            self._manage(['shell', '-v', '0', '-c', APPLY_SETTINGS],
+                         self.data_dir, CT_SETTINGS=json.dumps(settings))
 
     def authenticate(self, client, role):
         if role not in USERS:
             return
-        out = self._manage(['shell', '-c', MAKE_SESSION], self.data_dir,
+        out = self._manage(['shell', '-v', '0', '-c', MAKE_SESSION],
+                           self.data_dir,
                            CT_USERNAME=USERS[role]['username'])
         session_key = out.strip().splitlines()[-1]
         client.jar.set_cookie(http.cookiejar.Cookie(
@@ -168,7 +169,7 @@ class DjangoAdapter(object):
             raise RuntimeError('create_apikey failed:\n%s'
                                % proc.stdout.decode())
         users = [dict(spec, password=PASSWORD) for spec in USERS.values()]
-        self._manage(['shell', '-c', CREATE_USERS], data_dir,
+        self._manage(['shell', '-v', '0', '-c', CREATE_USERS], data_dir,
                      CT_USERS=json.dumps(users))
         self.template_db = os.path.join(data_dir, 'pagermon.db')
 
