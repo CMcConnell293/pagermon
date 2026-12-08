@@ -220,7 +220,7 @@ WHITENOISE_USE_FINDERS = True
 
 # How often the Messages page asks for new messages (seconds).
 PAGERMON_POLL_SECONDS = int(os.environ.get('PAGERMON_POLL_SECONDS', '5'))
-PAGERMON_VERSION = '1.0.0'
+PAGERMON_VERSION = '1.0.1'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 

@@ -82,6 +82,16 @@ jobs:
           docker top smoke -o pid,uid,args
           test "$(docker top smoke -o pid,uid,args | awk '/gunicorn/ {print $2}' | sort -u)" = "1000"
           if docker logs smoke 2>&1 | grep -E 'ERROR|Traceback'; then exit 1; fi
+          # A restart must work too: /data is now 0700 and owned by uid 1000.
+          docker restart smoke
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/healthz; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/healthz
+          test "$(docker inspect -f '{{.RestartCount}} {{.State.Running}}' smoke)" = "0 true"
+          if docker logs smoke 2>&1 | grep -E 'denied|ERROR|Traceback'; then exit 1; fi
+          test "$(docker logs smoke 2>&1 | grep -c 'created the first admin user')" = "1"
           docker rm -f smoke
 
       - name: Tags

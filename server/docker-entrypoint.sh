@@ -15,10 +15,14 @@ as_app() {
   exec "$@"
 }
 
-if [ "$(id -u)" = "0" ]; then
-  # A host bind mount (or a file made by root, e.g. a copied legacy
-  # database) is often owned by root: give it to the app user.
-  find /data -xdev ! -user "$APP_UID" -exec chown "$APP_UID:$APP_GID" {} +
+if [ "$(id -u)" = "0" ] && [ "$(stat -c %u /data)" != "$APP_UID" ]; then
+  # First start: Docker makes a host bind mount owned by root. Give it,
+  # and anything copied into it (e.g. a legacy database), to the app user.
+  # Later starts skip this: the app makes /data mode 0700, and root here
+  # has no DAC_OVERRIDE (compose drops it), so it cannot read /data.
+  find /data -xdev ! -user "$APP_UID" -exec chown "$APP_UID:$APP_GID" {} + ||
+    echo "PagerMon: could not give all of /data to uid $APP_UID." \
+         "On the host, run: chown -R $APP_UID:$APP_GID <data folder>" >&2
 fi
 
 case "${1:-serve}" in

@@ -47,8 +47,10 @@ docker compose exec -u 1000 pagermon python -c "import sqlite3; \
 
 Or stop the container first.
 
-At each start the entry point gives every file in `/data` to the app
-user (uid 1000). You can copy files into `./data` as root.
+On the first start the entry point gives `./data` and all files in it to
+the app user (uid 1000); then the app sets the folder to mode 0700. Files
+you add later (as root on the host) must be readable by uid 1000, or run
+`sudo chown -R 1000:1000 data`.
 
 ## Environment
 
