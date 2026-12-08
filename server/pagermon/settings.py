@@ -11,6 +11,9 @@ Environment variables:
     PAGERMON_ALLOWED_HOSTS  Comma-separated host names (default: *).
     PAGERMON_DEBUG          "1" for debug mode. Never in production.
     PAGERMON_LOG_LEVEL      DEBUG, INFO, WARNING or ERROR (default INFO).
+    PAGERMON_HTTPS          "1" behind a TLS reverse proxy (secure cookies).
+    PAGERMON_CSRF_TRUSTED_ORIGINS  Comma-separated origins for HTTPS.
+    PAGERMON_POLL_SECONDS   Messages page polling interval (default 5).
 """
 
 import datetime
@@ -203,6 +206,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 _HTTPS = os.environ.get('PAGERMON_HTTPS') == '1'
 SESSION_COOKIE_SECURE = _HTTPS
 CSRF_COOKIE_SECURE = _HTTPS
+if _HTTPS:
+    # Behind a TLS reverse proxy that sets X-Forwarded-Proto.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# e.g. https://pager.example.org (needed for HTTPS behind a proxy).
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get(
+    'PAGERMON_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SAMESITE = 'Lax'

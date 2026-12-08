@@ -51,9 +51,10 @@ server/      Django project: pagermon/ (settings), paging/ (messages,
              capcodes; the name avoids django.contrib.messages), accounts/,
              plugins/, web/ (templates, views), static/vendor/,
              management/commands/ (import_legacy, create_apikey,
-             rebuild_search)
-reader/      Python decoder client
-docker/      Dockerfile, compose.yaml, entrypoint
+             rebuild_search, ensure_admin); Dockerfile,
+             docker-entrypoint.sh, gunicorn.conf.py
+reader/      Python decoder client (runs on the host)
+compose.yaml Docker Compose file for the server image (docs/DOCKER.md)
 contract/    Contract tests (server-agnostic) and legacy fixtures
 docs/        ARCHITECTURE.md, MIGRATING.md, PLUGINS.md
 legacy/      The legacy Node server and client (D13). Removed after parity.
@@ -132,4 +133,6 @@ owner approval for look.
    landing, aliases, users, settings (all UI pages done). Remaining admin API
    (users, capcode detail/delete/import) as the UI needs it.
 6. Done: reader (reader/; spool next to the script, D21).
-7. Docker image, MIGRATING.md (started), PLUGINS.md.
+7. Done: Docker image (Debian slim, gunicorn, uid 1000, read-only root
+   file system), compose.yaml, GHCR multi-arch build
+   (.github/workflows/hardened-image.yml), docs/DOCKER.md.

@@ -1,0 +1,32 @@
+# PagerMon (hardened fork). Start: docker compose up -d
+# First start prints the admin password once: docker compose logs pagermon
+services:
+  pagermon:
+    image: ghcr.io/cmcconnell293/pagermon:latest
+    build: ./server
+    container_name: pagermon
+    init: true                 # reaps Shell plugin child processes (D18)
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data           # database, secret key, Shell scripts
+    environment:
+      TZ: Australia/Sydney
+      # PAGERMON_ALLOWED_HOSTS: pager.example.org
+      # PAGERMON_HTTPS: "1"                    # behind a TLS proxy
+      # PAGERMON_CSRF_TRUSTED_ORIGINS: https://pager.example.org
+      # PAGERMON_ADMIN_USER: admin             # optional first admin
+      # PAGERMON_ADMIN_PASSWORD: change-me-long-password
+      # PAGERMON_WORKERS: "2"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN                  # entrypoint: give /data to the app user
+      - SETUID                 # entrypoint: drop root
+      - SETGID
+    security_opt:
+      - no-new-privileges:true

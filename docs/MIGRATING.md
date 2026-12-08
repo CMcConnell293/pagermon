@@ -22,6 +22,19 @@ python manage.py import_legacy --db /old/messages.db \
 - Settings for the removed plugins (Microsoft Teams, Twitter, Prowl) are
   not imported.
 - MySQL and Oracle databases are not supported.
+- Docker: import before the first `docker compose up`, because the first
+  start creates an admin user (docs/DOCKER.md).
+
+## Docker
+
+| Area | Legacy | New |
+|------|--------|-----|
+| Image | `pagermon/pagermon` (Docker Hub, Node) | `ghcr.io/cmcconnell293/pagermon` (Python, amd64 + arm64) |
+| Port | 3000 | 8000 |
+| Data | `/config` (`config.json`, `messages.db`) | `/data` (`pagermon.db`, `secret_key`); settings live in the database |
+| Hardening | non-root `node` user | uid 1000, read-only root file system, all capabilities dropped except `CHOWN`, `SETUID`, `SETGID`, `no-new-privileges` |
+| First login | `admin` / `changeme` | random password printed once, or `PAGERMON_ADMIN_PASSWORD` |
+| Compose file | `docker-compose.yml` (now `legacy/docker-compose.yml`) | `compose.yaml` |
 
 ## API changes
 

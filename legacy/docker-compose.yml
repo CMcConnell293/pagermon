@@ -1,7 +1,7 @@
 version: '3.3'
 services:
     pagermon:
-        build: ./legacy/server
+        build: ./server
         image: pagermon
         container_name: pagermon
         ports:

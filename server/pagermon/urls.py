@@ -4,9 +4,7 @@ Legacy Express routes matched with or without a trailing slash, so the
 API patterns accept both.
 """
 
-from django.templatetags.static import static
 from django.urls import re_path
-from django.views.generic.base import RedirectView
 
 from accounts import views as account_views
 from paging import api_views
@@ -52,9 +50,9 @@ urlpatterns = [
     re_path(r'^admin/settings/keys/(?P<key_id>\d+)/delete$',
             admin_views.api_key_delete),
     re_path(r'^admin/settings/preview$', admin_views.popup_preview),
+    re_path(r'^healthz$', web_views.healthz),
     # Pages.
     re_path(r'^$', web_views.messages, name='messages'),
     re_path(r'^(?P<page>\d+)/?$', web_views.messages),
-    re_path(r'^favicon\.ico$', RedirectView.as_view(
-        url=static('web/icons/favicon.ico'), permanent=False)),
+    re_path(r'^favicon\.ico$', web_views.favicon),
 ]

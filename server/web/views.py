@@ -1,6 +1,8 @@
 """HTML pages. The pages fetch their data from the JSON API."""
 
 from django.conf import settings
+from django.db import connection
+from django.http import HttpResponse
 from django.templatetags.static import static
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_safe
@@ -52,3 +54,15 @@ def messages(request, page=None):
         },
     })
     return render(request, 'web/messages.html', context)
+
+
+def healthz(request):
+    """Container health check: the app answers and the database works."""
+    with connection.cursor() as cursor:
+        cursor.execute('SELECT 1')
+    return HttpResponse('ok', content_type='text/plain')
+
+
+def favicon(request):
+    """Browsers ask for /favicon.ico; the file has a hashed static name."""
+    return redirect(static('web/icons/favicon.ico'))
