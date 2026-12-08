@@ -18,13 +18,13 @@ from django.db import transaction
 from accounts.models import ApiKey, User, hash_key
 from paging import settings_store
 from paging.models import Capcode, Message
+from plugins.runner import REMOVED as REMOVED_PLUGINS
 
 log = logging.getLogger(__name__)
 
 BATCH_SIZE = 2000
 # Legacy refused to start below this user_version (pre v0.2.3 schema).
 MIN_LEGACY_USER_VERSION = 20181118
-REMOVED_PLUGINS = ('MicrosoftTeams', 'Twitter', 'Prowl')
 # Example keys from legacy config/default.json. Never import them.
 DEFAULT_KEYS = ('reallylongkeythatneedstobechanged', 'whydoyouneedtwokeys')
 REQUIRED_TABLES = ('messages', 'capcodes')
@@ -248,7 +248,7 @@ def import_config(config, report):
         if dotted == 'plugins' and isinstance(value, dict):
             for name in REMOVED_PLUGINS:
                 if value.pop(name, None) is not None:
-                    report.warn('plugin %s is removed in this version; its '
+                    report.warn('plugin %s is not in this version; its '
                                 'settings were not imported' % name)
         try:
             settings_store.set_value(dotted, _coerce(value, default))

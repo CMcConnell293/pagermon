@@ -7,7 +7,7 @@ Steps:
    IMMEDIATE takes the SQLite write lock at BEGIN, so two requests with
    the same page cannot both pass the duplicate check (legacy kept an
    in-memory buffer per process for this, and raced across processes).
-4. After plugins, scheduled on commit.
+4. After plugins and on_store work (MessageRepeat), queued on commit.
 """
 
 import logging
@@ -15,8 +15,9 @@ import time
 
 from django.db import transaction
 
-from paging import hooks, queries, settings_store
-from paging.models import Message
+from paging import queries, settings_store
+from paging.models import Capcode, Message
+from plugins import runner
 
 log = logging.getLogger(__name__)
 
@@ -95,7 +96,7 @@ def _is_duplicate(data, settings):
 def ingest(payload):
     """Store one message. Return the new id (int) or a result string."""
     data = validate(payload)
-    data, ignore, alias_override = hooks.run_before(data)
+    data, ignore, alias_override, on_store = runner.run_before(data)
     if ignore:
         return RESULT_FILTERED
     settings = settings_store.get_all()
@@ -109,10 +110,15 @@ def ingest(payload):
             log.info('Ignoring filtered address %s', data['address'])
             return RESULT_FILTERED
         if alias_override:
-            alias_id = alias_override
+            if Capcode.objects.filter(pk=alias_override).exists():
+                alias_id = alias_override
+            else:
+                log.error('Ingest: plugin alias id %r does not exist',
+                          alias_override)
         message = Message.objects.create(
             address=data['address'], message=data['message'],
             source=data['source'], timestamp=data['datetime'],
             alias_id=alias_id)
-        transaction.on_commit(lambda: hooks.schedule_after(message.id))
+        transaction.on_commit(
+            lambda: runner.after_commit(message.id, on_store))
     return message.id

@@ -42,3 +42,21 @@ python manage.py import_legacy --db /old/messages.db \
 | Valid API key when `apiSecurity` is off | ignored | used (full rows in HideCapcode mode) |
 | Session POST to the API | no CSRF check | CSRF token needed; API-key requests do not need one |
 | New: `GET /api/messages?since_id=N` | — | messages with id > N (for polling) |
+
+## Plugin changes
+
+| Plugin | Legacy | New |
+|--------|--------|-----|
+| Microsoft Teams, Twitter, Prowl | available | removed (services changed or closed) |
+| All | a plugin error could lose the message | logged; the message is stored |
+| MessageRepeat | forwarded every page, also duplicates and filtered ones | forwards stored messages only |
+| AdvancedWebhook | first `/field/` only; raw text in JSON | every marker; JSON-escaped for JSON types |
+| Telegram, Slack | `*`, `_`, `<` in a page broke the message | escaped |
+| SMTP | TLS certificate never checked; page HTML not escaped | checked (new "allow invalid certificate" option); escaped |
+| SMTP subject, Gotify/Pushover title | `null - null` without an alias | the address |
+| Discord | any colour name | hex colours and basic names |
+| Shell | `plugins/Shell/<id>.sh`; full server environment | `DATA_DIR/scripts/<id>.sh`; minimal environment; JSON also on stdin; 10 s limit; Linux only |
+
+**Action for SMTP users with a self-signed relay certificate:** set
+"Allow invalid certificate" in the SMTP plugin settings, or mail fails
+(the error is in the log).

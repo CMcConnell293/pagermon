@@ -21,6 +21,10 @@ rewrite. Change it when a decision changes.
 | D12 | `GET /api/messages/:id` returns an array in all modes (legacy: an object in HideCapcode mode for non-admin callers). Breaking change, listed in MIGRATING.md. |
 | D13 | Legacy code moves to `legacy/server` and `legacy/client`. It stays until the new server passes the contract tests. |
 | D14 | `POST /api/messages` without a valid `datetime` stores the receive time (legacy stored 1). |
+| D15 | Plugin secrets stay in the settings table in the data directory (mode 0700), editable in the UI. |
+| D16 | Shell plugin: legacy argv (`$1` address, `$2` message, `$3` JSON) and the JSON on stdin. |
+| D17 | After-plugin pool: 4 workers, 200 queued jobs max; HTTP 5 s, SMTP 10 s, Shell 10 s. |
+| D18 | The container runs with an init process (reaps stopped Shell children). |
 
 ## 2. Contracts that must not change
 
@@ -118,7 +122,7 @@ picker, sortable list) need owner approval for look.
 3. Done: ingest and read API; capcode list/create/refresh/export. The
    contract check passes (0 failures, with `contract/changes.json`).
    `contract/concurrency.py` checks parallel duplicate POSTs.
-4. Plugins.
+4. Done: plugins (docs/PLUGINS.md).
 5. UI pages, one by one, with owner review. Remaining admin API
    (users, capcode detail/delete/import) as the UI needs it.
 6. Reader.

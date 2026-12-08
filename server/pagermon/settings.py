@@ -22,6 +22,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get('PAGERMON_DATA_DIR',
                                BASE_DIR / 'data')).resolve()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    # The data dir holds the DB (with plugin secrets) and the secret key.
+    DATA_DIR.chmod(0o700)
+except OSError:
+    pass  # Not the owner (e.g. a mounted volume); the operator decides.
 
 
 def _load_secret_key():
