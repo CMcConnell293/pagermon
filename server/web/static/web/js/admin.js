@@ -194,6 +194,77 @@
     closeModal('#pm-template-modal');
   });
 
+  // -- settings page ---------------------------------------------------------
+
+  // Editable tables: add, remove selected, move up/down (D: arrows).
+  all('[data-pm-rows]').forEach(function (table) {
+    var prefix = table.getAttribute('data-pm-rows');
+    var body = table.querySelector('tbody');
+    var template = document.getElementById('pm-' + prefix + '-template');
+    table.addEventListener('click', function (event) {
+      var button = event.target.closest('button');
+      if (!button) { return; }
+      if (button.hasAttribute('data-pm-add-row')) {
+        body.appendChild(template.content.firstElementChild.cloneNode(true));
+      } else if (button.hasAttribute('data-pm-remove-rows')) {
+        all('[data-pm-row-select]:checked', body).forEach(function (box) {
+          var row = box.closest('tr');
+          row.parentNode.removeChild(row);
+        });
+      } else if (button.hasAttribute('data-pm-move')) {
+        var row = button.closest('tr');
+        if (button.getAttribute('data-pm-move') === '-1') {
+          if (row.previousElementSibling) {
+            body.insertBefore(row, row.previousElementSibling);
+          }
+        } else if (row.nextElementSibling) {
+          body.insertBefore(row.nextElementSibling, row);
+        }
+        button.focus();
+      }
+    });
+  });
+
+  // Number the table rows in their shown order before sending.
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (!form.hasAttribute('data-pm-renumber')) { return; }
+    all('[data-pm-rows]', form).forEach(function (table) {
+      var prefix = table.getAttribute('data-pm-rows');
+      all('tbody tr', table).forEach(function (row, index) {
+        all('[name]', row).forEach(function (input) {
+          input.name = input.name.replace(
+            new RegExp('^' + prefix + '-[^-]+-'), prefix + '-' + index + '-');
+        });
+      });
+    });
+  }, true);
+
+  all('[data-pm-select-all]').forEach(function (input) {
+    input.addEventListener('focus', function () { input.select(); });
+  });
+
+  var previewButton = document.getElementById('pm-preview-button');
+  if (previewButton) {
+    previewButton.addEventListener('click', function () {
+      var form = previewButton.closest('form');
+      var body = new URLSearchParams();
+      body.set('html', document.getElementById(
+        'id_global__frontPopupContent').value);
+      body.set('csrfmiddlewaretoken',
+               form.querySelector('[name=csrfmiddlewaretoken]').value);
+      fetch(previewButton.getAttribute('data-preview-url'), {
+        method: 'POST', credentials: 'same-origin', body: body
+      }).then(function (resp) { return resp.json(); })
+        .then(function (data) {
+          var box = document.getElementById('pm-preview');
+          // Sanitised on the server (nh3); the CSP also blocks scripts.
+          box.innerHTML = data.html;
+          box.classList.remove('hidden');
+        });
+    });
+  }
+
   // Plugin options show only when the plugin is enabled for this alias.
   all('[data-pm-plugin]').forEach(function (section) {
     var enable = section.querySelector('input[type=checkbox]');

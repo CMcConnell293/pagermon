@@ -477,6 +477,14 @@ body {
 .pm-modal-header .close { padding: 5px; }
 .pm-modal-scroll { overflow-y: auto; height: calc(100vh - 215px); }
 .pm-icon-name { font-size: 16px; padding-right: 15px; }
+.pm-w1 { width: 1%; }
+.pm-w10 { width: 10%; }
+.pm-w23 { width: 23%; }
+.pm-w25 { width: 25%; }
+.pm-w44 { width: 44%; }
+.pm-nowrap { white-space: nowrap; vertical-align: middle; }
+.pm-preview { margin-top: 10px; }
+.pm-key-form { margin-bottom: 120px; }
 /* Legacy inline <style> of aliasDetails.html (icon picker). */
 .faHelperBlock { display: inline-block; text-align: center; width: 60px;
   padding: 10px 0; height: 60px; border-radius: 10px; cursor: pointer; }

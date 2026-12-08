@@ -1,0 +1,197 @@
+{% extends "web/base.html" %}
+{% load static pm_tags %}
+{% comment %}Port of legacy templates/admin/settings.html. Database,
+theme, Font Awesome kit, session secret, log rotation, Azure and Google
+Analytics settings are gone (see docs/MIGRATING.md).{% endcomment %}
+{% block content_class %}container{% endblock %}
+{% block content %}
+<div class="row pm-pt-11"></div>
+{% if new_key %}
+<div class="modal fade" tabindex="-1" role="dialog" aria-hidden="true" id="pm-new-key" data-pm-show-on-load>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">New API key: {{ new_key.name }} ({{ new_key.scope }})</h5></div>
+      <div class="modal-body">
+        <p>Copy this key now. It is not stored and cannot be shown again.</p>
+        <input type="text" class="form-control pm-mono" value="{{ new_key.raw }}" readonly data-pm-select-all>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-success" data-pm-dismiss>Done</button></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+<div class="row pm-pt-10">
+  <div class="col-sm-6 col-xs-12">
+    <h4 class="pm-pl-15"><a href="/admin/">Admin</a> / Settings</h4>
+  </div>
+  <div class="col-xs-12">
+    <hr />
+    {% if errors or form.errors %}
+    <div class="alert alert-danger">
+      {% for e in errors %}<div>{{ e }}</div>{% endfor %}
+      {% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    <form method="post" class="form-horizontal" id="pm-settings-form" data-pm-renumber>
+      {% csrf_token %}
+      <h5>Global</h5>
+      {% with f=form|get_field:'global__searchLocation' %}{% include "accounts/_field_h.html" with field=f help="Sets the location of the Search Bar." %}{% endwith %}
+      {% with f=form|get_field:'global__monitorName' %}{% include "accounts/_field_h.html" with field=f help="Name shown in the menu and the page title." %}{% endwith %}
+      {% with f=form|get_field:'global__frontPopupEnable' %}{% include "web/admin/_check.html" with field=f text="Enable showing a modal to new visitors. This can be used for a disclaimer or welcome message." %}{% endwith %}
+      {% with f=form|get_field:'global__frontPopupTitle' %}{% include "accounts/_field_h.html" with field=f %}{% endwith %}
+      <div class="form-group">
+        <label for="id_global__frontPopupContent" class="col-xs-4 col-sm-3 control-label">Modal Content</label>
+        <div class="col-xs-8 col-sm-9">
+          {{ form.global__frontPopupContent.as_widget }}
+          <span class="help-block">HTML. Allowed: p, br, b, strong, i, em, u, a, ul, ol, li, h1-h6, blockquote, pre, code, hr, span, div. Scripts and styles are removed when you save.</span>
+          <button type="button" class="btn btn-default btn-sm" id="pm-preview-button" data-preview-url="/admin/settings/preview">Preview</button>
+          <div class="well well-sm pm-preview hidden" id="pm-preview"></div>
+        </div>
+      </div>
+
+      <h5>Messages</h5>
+      {% with f=form|get_field:'messages__maxLimit' %}{% include "accounts/_field_h.html" with field=f %}{% endwith %}
+      {% with f=form|get_field:'messages__defaultLimit' %}{% include "accounts/_field_h.html" with field=f %}{% endwith %}
+      {% with f=form|get_field:'messages__iconsize' %}{% include "accounts/_field_h.html" with field=f help="Set the size of the icons on the message list." %}{% endwith %}
+      {% with f=form|get_field:'messages__duplicateFiltering' %}{% include "web/admin/_check.html" with field=f text="Filter out duplicate messages" help="Limit filtering in one or both of the below fields." %}{% endwith %}
+      {% with f=form|get_field:'messages__duplicateLimit' %}{% include "accounts/_field_h.html" with field=f %}{% endwith %}
+      {% with f=form|get_field:'messages__duplicateTime' %}{% include "accounts/_field_h.html" with field=f help="Ignore a message if one of the last N messages in the past N seconds contains the same address and content. Set to 0 to not limit the duplicate check query. This can impact database performance if both fields are 0." %}{% endwith %}
+      {% with f=form|get_field:'messages__pdwMode' %}{% include "web/admin/_check.html" with field=f text="Hide any messages that don't have a matching alias." %}{% endwith %}
+      {% with f=form|get_field:'messages__adminShow' %}{% include "web/admin/_check.html" with field=f text="When PDW Mode is enabled, use this option to show all messages to logged in admins only." %}{% endwith %}
+      {% with f=form|get_field:'messages__HideCapcode' %}{% include "web/admin/_check.html" with field=f text="Hide Capcodes for non-logged in users." %}{% endwith %}
+      {% with f=form|get_field:'messages__HideSource' %}{% include "web/admin/_check.html" with field=f text="Hide Source field for non-logged in users. Note: Does not secure source data at the API level, only hides it." %}{% endwith %}
+      {% with f=form|get_field:'messages__apiSecurity' %}{% include "web/admin/_check.html" with field=f text="Secures all APIs and the web interface from being accessed unless logged in." %}{% endwith %}
+
+      <div class="row">
+        <label class="col-xs-4 col-sm-3 control-label">Text/Regex Matching</label>
+        <div class="col-xs-8 col-sm-9">
+          <span class="help-block">Highlights, Labels, or Replaces text/regex match.<br />
+            In <strong>Label</strong> mode, the text is not highlighted, but tooltips are visible when hovering over matched text (if a label is present).<br />
+            In <strong>Highlight</strong> mode, the text is highlighted, and tooltips are visible when hovering over matched text (if a label is present).<br />
+            In <strong>Replace</strong> mode, the replacement is text, or a regex replacement with groups (eg: $1). The result is shown as text, not HTML.<br />
+            <strong>Note: Reordering rows may help when you have many complex regex replacements.</strong></span>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="col-sm-11 col-sm-offset-1">
+          <table class="table table-striped table-condensed" data-pm-rows="rt">
+            <thead><tr>
+              <th class="pm-w1"></th><th class="pm-w44">Text/Regex Match</th><th class="pm-w10">Mode</th><th class="pm-w44">Label/Regex Replace</th><th class="pm-w1"></th>
+            </tr></thead>
+            <tbody>
+            {% for row in replace_rows %}{% include "web/admin/_rt_row.html" with n=forloop.counter0 %}{% endfor %}
+            </tbody>
+            <tfoot><tr>
+              <td><button type="button" class="btn btn-sm btn-danger" data-pm-remove-rows title="Remove selected rows">&times;</button></td>
+              <td></td><td></td><td></td>
+              <td><button type="button" class="btn btn-success btn-sm pull-right" data-pm-add-row title="Add a row">&plus;</button></td>
+            </tr></tfoot>
+          </table>
+          <template id="pm-rt-template">{% include "web/admin/_rt_row.html" with n="__n__" %}</template>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="col-xs-4 col-sm-3 control-label">Alias Templates</label>
+        <div class="col-xs-8 col-sm-9">
+          <span class="help-block">Templates Available when editing/creating an Alias. Use these to speed up alias creation. Filter checkbox automatically checks the "Filter Alias" setting for the Alias</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="col-sm-11 col-sm-offset-1">
+          <table class="table table-striped table-condensed" data-pm-rows="tpl">
+            <thead><tr>
+              <th class="pm-w1"></th><th class="pm-w25">Name</th><th class="pm-w25">Agency</th><th class="pm-w25">Icon</th><th class="pm-w23">Color</th><th class="pm-w1">Filter</th>
+            </tr></thead>
+            <tbody>
+            {% for t in templates %}{% include "web/admin/_tpl_row.html" with n=forloop.counter0 %}{% endfor %}
+            </tbody>
+            <tfoot><tr>
+              <td><button type="button" class="btn btn-sm btn-danger" data-pm-remove-rows title="Remove selected rows">&times;</button></td>
+              <td></td><td></td><td></td><td></td>
+              <td><button type="button" class="btn btn-success btn-sm pull-right" data-pm-add-row title="Add a row">&plus;</button></td>
+            </tr></tfoot>
+          </table>
+          <template id="pm-tpl-template">{% include "web/admin/_tpl_row.html" with n="__n__" t=None %}</template>
+        </div>
+      </div>
+
+      <h5>Auth</h5>
+      {% with f=form|get_field:'auth__registration' %}{% include "web/admin/_check.html" with field=f text="Enables user registration. Allows users to register an account." %}{% endwith %}
+
+      <h4>Plugins</h4>
+      {% for p in plugin_rows %}
+      <div class="plugin-group" data-pm-plugin="{{ p.plugin.name }}">
+        <hr />
+        <div class="row">
+          <div class="col-xs-12 col-sm-6"><h5>{{ p.plugin.name }}</h5><p><em>{{ p.plugin.description }}</em></p></div>
+        </div>
+        <div class="form-group">
+          <label for="{{ p.enable_name }}" class="col-xs-4 col-sm-3 control-label">Enable</label>
+          <div class="col-xs-8 col-sm-9"><div class="checkbox"><label><input type="checkbox" name="{{ p.enable_name }}" id="{{ p.enable_name }}"{% if p.enabled %} checked{% endif %}> Enable this plugin</label></div></div>
+        </div>
+        {% for i in p.items %}
+        <div class="form-group" data-pm-plugin-option>
+          <label for="{{ i.name }}" class="col-xs-4 col-sm-3 control-label">{{ i.item.label }}</label>
+          <div class="col-xs-8 col-sm-9">
+            {% if i.item.type == 'checkbox' %}
+            <div class="checkbox"><label><input type="checkbox" name="{{ i.name }}" id="{{ i.name }}"{% if i.value %} checked{% endif %}> {{ i.item.description }}</label></div>
+            {% elif i.item.type == 'select' %}
+            <select name="{{ i.name }}" id="{{ i.name }}" class="form-control">
+              <option value=""></option>
+              {% for o in i.item.options %}<option value="{{ o.value }}"{% if o.value == i.value %} selected{% endif %}>{{ o.text }}</option>{% endfor %}
+            </select>
+            <span class="help-block">{{ i.item.description }}</span>
+            {% elif i.item.type == 'password' %}
+            <input type="password" name="{{ i.name }}" id="{{ i.name }}" class="form-control" autocomplete="new-password" placeholder="{% if i.has_value %}(unchanged){% endif %}">
+            <span class="help-block">{{ i.item.description }} Leave empty to keep the current value.</span>
+            {% else %}
+            <input type="text" name="{{ i.name }}" id="{{ i.name }}" class="form-control" value="{{ i.value|default_if_none:'' }}">
+            <span class="help-block">{{ i.item.description }}</span>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+
+      <div class="btn-group-vertical" id="buttons-aliasDetail">
+        <a href="/admin/settings" class="btn btn-warning">Reset</a>
+        <button type="submit" class="btn btn-success">Save</button>
+      </div>
+    </form>
+
+    <hr />
+    <h5>API Keys</h5>
+    <p class="help-block">Only a hash of each key is stored. A new key is shown one time. <strong>ingest</strong> keys may only send messages (decoders); <strong>admin</strong> keys may also use the admin API and read messages in Secure Mode.</p>
+    <table class="table table-striped table-condensed">
+      <thead><tr><th>Name</th><th>Scope</th><th>Key starts with</th><th>Created</th><th>Last used</th><th></th></tr></thead>
+      <tbody>
+      {% for key in keys %}
+        <tr>
+          <td>{{ key.name }}</td><td>{{ key.scope }}</td><td class="pm-mono">{{ key.prefix }}…</td>
+          <td>{{ key.created|date:'Y-m-d H:i' }}</td><td>{{ key.last_used|date:'Y-m-d H:i'|default:'never' }}</td>
+          <td><form method="post" action="/admin/settings/keys/{{ key.id }}/delete" data-pm-confirm="Delete API key {{ key.name }}? Clients that use it stop working.">{% csrf_token %}<button type="submit" class="btn btn-sm btn-danger" title="Delete">&times;</button></form></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">No API keys.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <form method="post" action="/admin/settings/keys/new" class="form-inline pm-key-form">
+      {% csrf_token %}
+      <input type="text" name="name" class="form-control" placeholder="Name" maxlength="100" required>
+      <select name="scope" class="form-control">
+        <option value="ingest">ingest</option>
+        <option value="admin">admin</option>
+      </select>
+      <button type="submit" class="btn btn-success btn-sm">Add key</button>
+    </form>
+  </div>
+</div>
+{% include "web/admin/confirm_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'web/js/admin.js' %}" defer></script>
+{% endblock %}

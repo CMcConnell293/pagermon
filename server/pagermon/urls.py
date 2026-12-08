@@ -47,6 +47,11 @@ urlpatterns = [
             admin_views.user_delete),
     re_path(r'^admin/users/(?P<user_id>\d+)/password$',
             admin_views.user_password),
+    re_path(r'^admin/settings/?$', admin_views.settings_page),
+    re_path(r'^admin/settings/keys/new$', admin_views.api_key_new),
+    re_path(r'^admin/settings/keys/(?P<key_id>\d+)/delete$',
+            admin_views.api_key_delete),
+    re_path(r'^admin/settings/preview$', admin_views.popup_preview),
     # Pages.
     re_path(r'^$', web_views.messages, name='messages'),
     re_path(r'^(?P<page>\d+)/?$', web_views.messages),

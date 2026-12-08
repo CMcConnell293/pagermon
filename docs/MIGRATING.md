@@ -97,3 +97,17 @@ python manage.py import_legacy --db /old/messages.db \
 | CSV import | rows sent as JSON; no checks | file upload, max 2 MB / 10 000 rows; each row checked like the page; per-alias plugin settings kept when `pluginconf` is empty |
 | User admin | could delete or demote yourself; only user 1 protected | you cannot delete, disable or demote yourself; the last active admin is kept |
 | Admin password reset for a user | any password | password rules apply |
+
+## Settings page
+
+| Area | Legacy | New |
+|------|--------|-----|
+| Database, theme, Font Awesome kit, session secret, log rotation, Azure, Google Analytics | settings | removed (SQLite only, one theme, all files local, logs to stdout) |
+| Log level | setting | env `PAGERMON_LOG_LEVEL` |
+| "Restart needed" notes | some settings | none; changes apply at once |
+| API keys | shown and editable in plain text | hash only; a new key shows one time; name, scope, prefix, last used; delete |
+| Text/regex matching order | drag and drop | up/down arrows |
+| Text/regex Replace mode | replacement shown as HTML | shown as text (radio text could inject HTML) |
+| Front-page popup editor | rich-text editor (textAngular) | HTML text area with a preview; cleaned on save |
+| Plugin password fields | shown in the page | never shown; empty keeps the current value |
+| Required plugin settings | browser check only | checked on save when the plugin is enabled |

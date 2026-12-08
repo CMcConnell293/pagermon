@@ -128,7 +128,7 @@ owner approval for look.
 4. Done: plugins (docs/PLUGINS.md).
 5. UI pages, one by one, with owner review. Done: Messages page,
    account pages (login, logout, profile, password, register), admin
-   landing, aliases, users. Next: Settings. Remaining admin API
+   landing, aliases, users, settings (all UI pages done). Remaining admin API
    (users, capcode detail/delete/import) as the UI needs it.
 6. Reader.
 7. Docker image, MIGRATING.md (started), PLUGINS.md.

@@ -1,0 +1,14 @@
+<tr data-pm-row>
+  <td class="text-center"><input type="checkbox" data-pm-row-select></td>
+  <td><input type="text" class="form-control" placeholder="Text/Regex Match" name="rt-{{ n }}-match" value="{{ row.match|default:'' }}" maxlength="500"></td>
+  <td class="text-center"><select class="form-control" name="rt-{{ n }}-mode">
+    <option value=""{% if not row.mode %} selected{% endif %}>Label</option>
+    <option value="highlight"{% if row.mode == 'highlight' %} selected{% endif %}>Highlight</option>
+    <option value="replace"{% if row.mode == 'replace' %} selected{% endif %}>Replace</option>
+  </select></td>
+  <td><input type="text" class="form-control" placeholder="Label/Regex Replacement" name="rt-{{ n }}-replace" value="{{ row.replace|default:'' }}" maxlength="500"></td>
+  <td class="text-center pm-nowrap">
+    <button type="button" class="btn btn-default btn-xs" data-pm-move="-1" title="Move up" aria-label="Move up"><i class="fa fa-arrow-up"></i></button>
+    <button type="button" class="btn btn-default btn-xs" data-pm-move="1" title="Move down" aria-label="Move down"><i class="fa fa-arrow-down"></i></button>
+  </td>
+</tr>

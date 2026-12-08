@@ -135,6 +135,8 @@ AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
 ]
 LOGIN_URL = '/auth/login'
+# Flash messages in the session, not in a cookie.
+MESSAGE_STORAGE = 'django.contrib.messages.storage.session.SessionStorage'
 
 # Login throttle (D8). Legacy: 5 free tries, then up to 15 minutes.
 # The lock is per username + IP address, so an attacker cannot lock a

@@ -1,0 +1,7 @@
+<div class="form-group">
+  <label for="{{ field.id_for_label }}" class="col-xs-4 col-sm-3 control-label">{{ field.label }}</label>
+  <div class="col-xs-8 col-sm-9">
+    <div class="checkbox"><label>{{ field.as_widget }} {{ text }}</label></div>
+    {% if help %}<span class="help-block">{{ help }}</span>{% endif %}
+  </div>
+</div>

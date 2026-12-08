@@ -10,15 +10,17 @@ import logging
 
 from django.contrib import messages
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from accounts.models import User
+from accounts.models import ApiKey, User
 from paging import capcodes_csv, queries, settings_store
 from paging.models import Capcode
-from web import admin_forms
+from plugins import runner
+from web import admin_forms, settings_forms
+from web.sanitize import clean_html
 from web.views import page_context
 
 log = logging.getLogger(__name__)
@@ -266,3 +268,99 @@ def user_password(request, user_id):
         for error in errors:
             messages.error(request, error)
     return redirect('/admin/users/%d' % user.id)
+
+
+# -- settings -----------------------------------------------------------------
+
+def _settings_page(request, form, new_key=None, errors=()):
+    values = settings_store.get_all()
+    plugin_rows = []
+    confs = values['plugins']
+    for plugin in runner.BEFORE + runner.AFTER:
+        conf = confs.get(plugin.name) if isinstance(
+            confs.get(plugin.name), dict) else {}
+        items = []
+        for item in plugin.config:
+            value = conf.get(item['name'])
+            if item.get('type') == 'select' and isinstance(value, dict):
+                value = value.get('value')
+            items.append({
+                'item': item,
+                'name': settings_forms.plugin_field(plugin.name,
+                                                    item['name']),
+                'value': '' if item.get('type') == 'password' else value,
+                'has_value': bool(value),
+            })
+        plugin_rows.append({'plugin': plugin,
+                            'enabled': bool(conf.get('enable')),
+                            'enable_name': settings_forms.plugin_field(
+                                plugin.name, 'enable'),
+                            'items': items})
+    modes = {True: 'highlight', 'true': 'highlight', 'replace': 'replace'}
+    replace_rows = [dict(r, mode=modes.get(r.get('highlight'), ''))
+                    for r in values['messages.replaceText']
+                    if isinstance(r, dict)]
+    return _render(request, 'web/admin/settings.html', 'Admin', form=form,
+                   replace_rows=replace_rows,
+                   templates=values['aliases.templates'],
+                   plugin_rows=plugin_rows, keys=ApiKey.objects.order_by(
+                       'name', 'id'), new_key=new_key, errors=errors)
+
+
+@admin_required
+@require_http_methods(['GET', 'HEAD', 'POST'])
+def settings_page(request):
+    if request.method != 'POST':
+        return _settings_page(request, settings_forms.SettingsForm())
+    form = settings_forms.SettingsForm(request.POST)
+    replace_text, rt_errors = settings_forms.parse_replace_text(request.POST)
+    templates, tpl_errors = settings_forms.parse_templates(request.POST)
+    plugins, plugin_errors = settings_forms.parse_plugins(
+        request.POST, settings_store.get('plugins'))
+    errors = rt_errors + tpl_errors + plugin_errors
+    if not form.is_valid() or errors:
+        messages.error(request, 'Error saving settings')
+        return _settings_page(request, form, errors=errors)
+    with transaction.atomic():
+        for key, value in form.values().items():
+            settings_store.set_value(key, value)
+        settings_store.set_value('messages.replaceText', replace_text)
+        settings_store.set_value('aliases.templates', templates)
+        settings_store.set_value('plugins', plugins)
+    messages.success(request, 'Settings saved!')
+    return redirect('/admin/settings')
+
+
+@admin_required
+@require_POST
+def api_key_new(request):
+    name = request.POST.get('name', '').strip()[:100]
+    scope = request.POST.get('scope')
+    if not name or scope not in (ApiKey.SCOPE_INGEST, ApiKey.SCOPE_ADMIN):
+        messages.error(request, 'A key needs a name and a scope.')
+        return redirect('/admin/settings')
+    _key, raw = ApiKey.objects.create_key(name, scope)
+    log.info('API key %r (%s) created by %s', name, scope,
+             request.user.username)
+    # Shown once, in this response only (never stored or redirected).
+    return _settings_page(request, settings_forms.SettingsForm(),
+                          new_key={'name': name, 'scope': scope,
+                                   'raw': raw})
+
+
+@admin_required
+@require_POST
+def api_key_delete(request, key_id):
+    key = get_object_or_404(ApiKey, pk=key_id)
+    key.delete()
+    log.info('API key %r deleted by %s', key.name, request.user.username)
+    messages.success(request, 'API key deleted')
+    return redirect('/admin/settings')
+
+
+@admin_required
+@require_POST
+def popup_preview(request):
+    """Return the sanitised popup HTML, as the Messages page shows it."""
+    return JsonResponse({'html': clean_html(
+        request.POST.get('html', '')[:20000])})

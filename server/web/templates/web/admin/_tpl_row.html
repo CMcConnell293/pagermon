@@ -1,0 +1,8 @@
+<tr data-pm-row>
+  <td class="text-center"><input type="checkbox" data-pm-row-select></td>
+  <td><input type="text" class="form-control" placeholder="Template Name" name="tpl-{{ n }}-name" value="{{ t.name|default:'' }}" maxlength="100"></td>
+  <td><input type="text" class="form-control" placeholder="Template Agency" name="tpl-{{ n }}-agency" value="{{ t.agency|default:'' }}" maxlength="100"></td>
+  <td><input type="text" class="form-control" placeholder="Template Icon" name="tpl-{{ n }}-icon" value="{{ t.icon|default:'' }}" maxlength="50"></td>
+  <td><input type="text" class="form-control" placeholder="Template Color" name="tpl-{{ n }}-color" value="{{ t.color|default:'' }}" maxlength="20"></td>
+  <td class="text-center"><input type="checkbox" name="tpl-{{ n }}-filter" value="1"{% if t.filter %} checked{% endif %}></td>
+</tr>
