@@ -1,3 +1,19 @@
-"""URL configuration. Routes are added phase by phase (ARCHITECTURE.md §9)."""
+"""URL configuration. Routes are added phase by phase (ARCHITECTURE.md §9).
 
-urlpatterns = []
+Legacy Express routes matched with or without a trailing slash, so the
+API patterns accept both.
+"""
+
+from django.urls import re_path
+
+from paging import api_views
+
+urlpatterns = [
+    re_path(r'^(?:api|post)/messages/?$', api_views.messages),
+    re_path(r'^api/messages/(?P<message_id>[^/]+)/?$',
+            api_views.message_detail),
+    re_path(r'^api/messageSearch/?$', api_views.message_search),
+    re_path(r'^api/capcodes/?$', api_views.capcodes),
+    re_path(r'^api/capcodeRefresh/?$', api_views.capcode_refresh),
+    re_path(r'^api/capcodeExport/?$', api_views.capcode_export),
+]

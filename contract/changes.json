@@ -299,7 +299,7 @@
     }
   },
   "ingest.after_hostile.list": {
-    "reason": "One more message (the double-quote address) is stored. This entry must be completed when the new server exists: check it by hand, then copy the new record here.",
+    "reason": "One more message (the double-quote address) is stored, and message 9 (sent without datetime) now has the receive time, not 1 (owner decision 2026-12-08), so it sorts first. The receive time changes on each run, so only status and type are compared here; server/paging/tests/test_api.py checks the content.",
     "legacy": {
       "status": 200,
       "type": "application/json",
@@ -549,6 +549,140 @@
           "ignore": 0
         }
       ]
+    }
+  },
+  "wildcard.capcodes.list": {
+    "reason": "Legacy capcodes could have pluginconf NULL (the knex seed, and rows from old versions). import_legacy stores {} for those, so the API returns the text \"{}\" and not null. Reviewed 2026-12-08: no other difference.",
+    "legacy": {
+      "status": 200,
+      "type": "application/json",
+      "json": [
+        {
+          "id": 5,
+          "address": "12345__",
+          "alias": "Wildcard 12345__",
+          "agency": "WILD",
+          "icon": "question",
+          "color": "black",
+          "pluginconf": "{}",
+          "ignore": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "pluginconf": null,
+          "ignore": 0
+        },
+        {
+          "id": 2,
+          "address": "1234568",
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "pluginconf": null,
+          "ignore": 0
+        },
+        {
+          "id": 3,
+          "address": "1234569",
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "pluginconf": null,
+          "ignore": 0
+        },
+        {
+          "id": 4,
+          "address": "1234570",
+          "alias": "Ignore Capcode",
+          "agency": "IGNORE",
+          "icon": "",
+          "color": "",
+          "pluginconf": null,
+          "ignore": 1
+        }
+      ]
+    },
+    "expect": {
+      "status": 200,
+      "type": "application/json",
+      "json": [
+        {
+          "id": 5,
+          "address": "12345__",
+          "alias": "Wildcard 12345__",
+          "agency": "WILD",
+          "icon": "question",
+          "color": "black",
+          "pluginconf": "{}",
+          "ignore": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "pluginconf": "{}",
+          "ignore": 0
+        },
+        {
+          "id": 2,
+          "address": "1234568",
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "pluginconf": "{}",
+          "ignore": 0
+        },
+        {
+          "id": 3,
+          "address": "1234569",
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "pluginconf": "{}",
+          "ignore": 0
+        },
+        {
+          "id": 4,
+          "address": "1234570",
+          "alias": "Ignore Capcode",
+          "agency": "IGNORE",
+          "icon": "",
+          "color": "",
+          "pluginconf": "{}",
+          "ignore": 1
+        }
+      ]
+    }
+  },
+  "wildcard.capcode.export": {
+    "reason": "Legacy capcodes could have pluginconf NULL (the knex seed, and rows from old versions). import_legacy stores {} for those, so the API returns the text \"{}\" and not null. Reviewed 2026-12-08: no other difference.",
+    "legacy": {
+      "status": 200,
+      "type": "application/json",
+      "json": {
+        "status": "ok",
+        "data": "id,address,alias,agency,icon,color,pluginconf,ignore\n5,12345__,Wildcard 12345__,WILD,question,black,{},0\n1,1234567,Fire Brigade,FIRE,fire,red,null,0\n2,1234568,Ambulance 1,AMBULANCE,ambulance,green,null,0\n3,1234569,Police Station,POLICE,gavel,blue,null,0\n4,1234570,Ignore Capcode,IGNORE,,,null,1"
+      }
+    },
+    "expect": {
+      "status": 200,
+      "type": "application/json",
+      "json": {
+        "status": "ok",
+        "data": "id,address,alias,agency,icon,color,pluginconf,ignore\n5,12345__,Wildcard 12345__,WILD,question,black,{},0\n1,1234567,Fire Brigade,FIRE,fire,red,{},0\n2,1234568,Ambulance 1,AMBULANCE,ambulance,green,{},0\n3,1234569,Police Station,POLICE,gavel,blue,{},0\n4,1234570,Ignore Capcode,IGNORE,,,{},1"
+      }
     }
   }
 }

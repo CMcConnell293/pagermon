@@ -1,0 +1,118 @@
+"""Message ingest (contract C1).
+
+Steps:
+1. Validate the input.
+2. Before plugins (outside the transaction: they may call the network).
+3. One IMMEDIATE transaction: duplicate check, capcode match, insert.
+   IMMEDIATE takes the SQLite write lock at BEGIN, so two requests with
+   the same page cannot both pass the duplicate check (legacy kept an
+   in-memory buffer per process for this, and raced across processes).
+4. After plugins, scheduled on commit.
+"""
+
+import logging
+import time
+
+from django.db import transaction
+
+from paging import hooks, queries, settings_store
+from paging.models import Message
+
+log = logging.getLogger(__name__)
+
+ADDRESS_MAX = 255
+RESULT_DUPLICATE = 'Ignoring duplicate'
+RESULT_FILTERED = 'Ignoring filtered'
+
+
+class IngestError(ValueError):
+    pass
+
+
+def _text(value):
+    if value is None or isinstance(value, (dict, list)):
+        return ''
+    if isinstance(value, bool):
+        return ''
+    return str(value)
+
+
+def parse_datetime(value, now):
+    """Unix seconds as int. Missing or invalid -> receive time (owner
+    decision 2026-12-08; legacy stored 1, which is 1970)."""
+    if value is None or isinstance(value, bool) or value == '':
+        return now
+    try:
+        stamp = int(float(str(value).strip()))
+    except (ValueError, OverflowError):
+        log.warning('Ingest: invalid datetime %r; using receive time',
+                    value)
+        return now
+    if stamp < 0:
+        log.warning('Ingest: negative datetime %r; using receive time',
+                    value)
+        return now
+    return stamp
+
+
+def validate(payload, now=None):
+    """Return a clean dict or raise IngestError (legacy: HTTP 500)."""
+    if not isinstance(payload, dict):
+        raise IngestError('Error - address or message missing')
+    now = int(time.time()) if now is None else now
+    address = _text(payload.get('address')).strip()
+    message = _text(payload.get('message'))
+    if not address or not message:
+        raise IngestError('Error - address or message missing')
+    if len(address) > ADDRESS_MAX:
+        raise IngestError('Error - address too long')
+    return {
+        'address': address,
+        'message': message,
+        'source': _text(payload.get('source')) or 'UNK',
+        'datetime': parse_datetime(payload.get('datetime'), now),
+        'UUID': _text(payload.get('UUID')),
+    }
+
+
+def _is_duplicate(data, settings):
+    """Legacy DB duplicate rules (legacy/server/routes/api.js)."""
+    limit = settings['messages.duplicateLimit']
+    window = settings['messages.duplicateTime']
+    candidates = Message.objects.filter(message=data['message'],
+                                        address=data['address'])
+    if limit or window:
+        recent = Message.objects.all()
+        if window:
+            recent = recent.filter(timestamp__gt=data['datetime'] - window)
+        recent = recent.order_by('-id').values('id')
+        if limit:
+            recent = recent[:limit]
+        candidates = candidates.filter(id__in=recent)
+    return candidates.exists()
+
+
+def ingest(payload):
+    """Store one message. Return the new id (int) or a result string."""
+    data = validate(payload)
+    data, ignore, alias_override = hooks.run_before(data)
+    if ignore:
+        return RESULT_FILTERED
+    settings = settings_store.get_all()
+    with transaction.atomic():
+        if settings['messages.duplicateFiltering'] and \
+                _is_duplicate(data, settings):
+            log.info('Ignoring duplicate: %r', data['message'][:80])
+            return RESULT_DUPLICATE
+        alias_id, ignored = queries.match_capcode(data['address'])
+        if ignored:
+            log.info('Ignoring filtered address %s', data['address'])
+            return RESULT_FILTERED
+        if alias_override:
+            alias_id = alias_override
+        message = Message.objects.create(
+            address=data['address'], message=data['message'],
+            source=data['source'], timestamp=data['datetime'],
+            alias_id=alias_id)
+        transaction.on_commit(lambda: hooks.schedule_after(message.id))
+    return message.id

@@ -1,5 +1,6 @@
 """User accounts and API keys."""
 
+import datetime
 import hashlib
 import hmac
 import secrets
@@ -9,6 +10,7 @@ from django.db import models
 from django.utils import timezone
 
 KEY_PREFIX_LEN = 8
+LAST_USED_STEP = datetime.timedelta(minutes=1)
 
 
 class User(AbstractUser):
@@ -64,10 +66,12 @@ class ApiKeyManager(models.Manager):
         for key in self.filter(prefix=raw_key[:KEY_PREFIX_LEN]):
             if hmac.compare_digest(key.key_hash, digest):
                 found = key
-        if found is not None:
-            # Update without a model save, so a race with another
-            # request cannot overwrite other fields.
-            self.filter(pk=found.pk).update(last_used=timezone.now())
+        now = timezone.now()
+        if found is not None and (found.last_used is None or
+                                  now - found.last_used > LAST_USED_STEP):
+            # At most one write per key per minute: each write takes the
+            # SQLite write lock. update() so no other field is overwritten.
+            self.filter(pk=found.pk).update(last_used=now)
         return found
 
 

@@ -20,6 +20,7 @@ rewrite. Change it when a decision changes.
 | D11 | This file lives in the repo. |
 | D12 | `GET /api/messages/:id` returns an array in all modes (legacy: an object in HideCapcode mode for non-admin callers). Breaking change, listed in MIGRATING.md. |
 | D13 | Legacy code moves to `legacy/server` and `legacy/client`. It stays until the new server passes the contract tests. |
+| D14 | `POST /api/messages` without a valid `datetime` stores the receive time (legacy stored 1). |
 
 ## 2. Contracts that must not change
 
@@ -112,10 +113,13 @@ picker, sortable list) need owner approval for look.
 
 ## 9. Phases
 
-1. Contract fixtures (done: 71 steps). Django skeleton, models,
-   `import_legacy`.
-2. Ingest and read API (contract tests pass).
-3. Plugins.
-4. UI pages, one by one, with owner review.
-5. Reader.
-6. Docker image, MIGRATING.md, PLUGINS.md.
+1. Done: contract fixtures (71 steps).
+2. Done: Django skeleton, models, `import_legacy`, Django adapter.
+3. Done: ingest and read API; capcode list/create/refresh/export. The
+   contract check passes (0 failures, with `contract/changes.json`).
+   `contract/concurrency.py` checks parallel duplicate POSTs.
+4. Plugins.
+5. UI pages, one by one, with owner review. Remaining admin API
+   (users, capcode detail/delete/import) as the UI needs it.
+6. Reader.
+7. Docker image, MIGRATING.md (started), PLUGINS.md.
