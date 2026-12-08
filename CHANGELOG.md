@@ -2,6 +2,9 @@
 * Fix: Docker container failed on every start after the first ("find: '/data': Permission denied"). The entry point now fixes /data ownership only when /data is not owned by uid 1000. CI smoke test now restarts the container.
 
 # 1.0.0 - 2026-12-09 (hardened fork)
+
+Do not use: the container fails on restart. Use 1.0.1.
+
 Rewrite of 0.3.x in Python 3 and Django 5.2 LTS. Same look, API and data.
 Upgrade notes: docs/MIGRATING.md.
 * Server: Django, SQLite only (WAL, full-text search), plain JS front end, all files local
