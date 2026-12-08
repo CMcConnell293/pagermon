@@ -11,6 +11,11 @@ Image: `ghcr.io/cmcconnell293/pagermon` (linux/amd64, linux/arm64).
 | `sha-<commit>` | One commit (use this to pin) |
 | `1.2.3`, `1.2`, `latest` | Release tags `v1.2.3` |
 
+Every Monday the `hardened` image and the newest release are built
+again with the newest base image (Debian and Python security fixes),
+after the tests pass. Run `docker compose pull && docker compose up -d`
+to get them.
+
 ## Quick start
 
 ```
