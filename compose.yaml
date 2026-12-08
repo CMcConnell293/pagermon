@@ -2,8 +2,10 @@
 # First start prints the admin password once: docker compose logs pagermon
 services:
   pagermon:
-    image: ghcr.io/cmcconnell293/pagermon:latest
-    build: ./server
+    # :hardened follows the branch. To pin, use :sha-<commit> (or a
+    # release tag, e.g. :1.0.0, when there are releases).
+    # To build from a clone instead: docker build -t <this name> ./server
+    image: ghcr.io/cmcconnell293/pagermon:hardened
     container_name: pagermon
     init: true                 # reaps Shell plugin child processes (D18)
     restart: unless-stopped

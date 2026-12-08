@@ -24,7 +24,9 @@ docker compose logs pagermon      # the first admin password, shown once
 Open `http://<host>:8000/`, sign in, and change the password
 (your name > Reset Password).
 
-To build the image from the source instead: `docker compose build`.
+To build the image from a clone instead of pulling it:
+`docker build -t ghcr.io/cmcconnell293/pagermon:hardened ./server`, then
+`docker compose up -d`.
 
 ## Data
 
