@@ -19,3 +19,5 @@ forwarded_allow_ips = os.environ.get('PAGERMON_FORWARDED_ALLOW_IPS',
                                      '127.0.0.1')
 # gunicorn 27 control socket: not used, and $HOME is not writable.
 control_socket_disable = True
+# Do not log successful Docker health checks (every 30 s).
+logger_class = 'pagermon.gunicorn_logging.AccessLogger'

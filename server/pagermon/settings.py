@@ -19,7 +19,9 @@ Environment variables:
 import datetime
 import os
 import secrets
+import sys
 import tempfile
+import zoneinfo
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -173,7 +175,28 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = 'en-us'
-TIME_ZONE = 'UTC'
+
+
+def _time_zone():
+    """IANA name from the TZ environment variable (Docker), else UTC.
+
+    Django sets the process time zone to TIME_ZONE, so this also sets the
+    time in the logs. Stored times stay UTC. The Messages page shows times
+    in the browser's time zone.
+    """
+    name = (os.environ.get('TZ') or '').lstrip(':')
+    if not name:
+        return 'UTC'
+    try:
+        zoneinfo.ZoneInfo(name)
+    except (ValueError, zoneinfo.ZoneInfoNotFoundError):
+        print('PagerMon: TZ=%r is not an IANA time zone name; using UTC.'
+              % name, file=sys.stderr)
+        return 'UTC'
+    return name
+
+
+TIME_ZONE = _time_zone()
 USE_I18N = False
 USE_TZ = True
 

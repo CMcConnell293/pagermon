@@ -54,7 +54,7 @@ user (uid 1000). You can copy files into `./data` as root.
 
 | Variable | Default | Use |
 |----------|---------|-----|
-| `TZ` | UTC | Time zone of the displayed times |
+| `TZ` | UTC | IANA name, e.g. `Australia/Sydney`: times in the logs and on the admin pages. The Messages page uses the browser time zone. |
 | `PAGERMON_ALLOWED_HOSTS` | all | Host names, comma-separated |
 | `PAGERMON_HTTPS` | off | `1` behind a TLS proxy (secure cookies, trusts `X-Forwarded-Proto`) |
 | `PAGERMON_CSRF_TRUSTED_ORIGINS` | none | e.g. `https://pager.example.org` behind a proxy |
