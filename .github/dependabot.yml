@@ -1,0 +1,42 @@
+# Dependabot: weekly pull requests for pinned dependencies. CI (Hardened
+# image) runs the tests and the image smoke test on each one; nothing is
+# merged or published until you merge it.
+#
+# Not here: the Docker base image. It is a moving tag
+# (python:3.13-slim-trixie); the weekly rebuild picks up its fixes. Change
+# the Python minor version on purpose (3.13 is supported until 2029).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+      time: "03:00"
+      timezone: Australia/Sydney
+    commit-message:
+      prefix: deps
+    groups:
+      python-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # Stay on the 5.2 LTS line (security fixes come as 5.2.x). Move to
+      # the next LTS on purpose (D1).
+      - dependency-name: django
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "03:00"
+      timezone: Australia/Sydney
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
