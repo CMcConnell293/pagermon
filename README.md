@@ -53,18 +53,29 @@ python3 manage.py create_apikey rx1                      # from source
 docker compose run --rm pagermon manage create_apikey rx1  # Docker
 ```
 
-## Run from source
+## Install from source (Debian 13, Raspberry Pi)
 
-Python 3.13 (tested; Django 5.2 needs 3.10 or later).
+On Debian 13 (amd64, arm64) or 64-bit Raspberry Pi OS, with systemd:
+
+```
+git clone -b v1.0.1 https://github.com/CMcConnell293/pagermon
+cd pagermon
+sudo ./install.sh                 # add --with-reader for the SDR reader
+```
+
+Run it again to upgrade. Python packages are installed only as the pinned,
+hash-checked wheels. Details, settings, rollback and uninstall:
+[docs/SOURCE.md](docs/SOURCE.md).
+
+For development (Python 3.13):
 
 ```
 cd server
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 export PAGERMON_DATA_DIR=$PWD/data
-python manage.py migrate
-python manage.py ensure_admin
-gunicorn --config gunicorn.conf.py pagermon.wsgi
+python manage.py migrate && python manage.py ensure_admin
+python manage.py runserver
 ```
 
 ## Upgrade from the original PagerMon

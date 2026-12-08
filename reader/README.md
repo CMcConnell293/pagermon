@@ -9,7 +9,8 @@ Python 3 standard library only (Debian: `apt install python3`).
    or add a key on the Settings page.
 2. `cp config/config.example.json config/config.json` and set
    `hostname`, `apikey` and `identifier`.
-3. Edit the frequency in `reader.sh`, then run `./reader.sh`.
+3. Edit the frequency in `reader.sh` (or set `PAGERMON_FREQUENCY`), then
+   run `./reader.sh`.
 
 `config.json` uses the keys of the legacy `client/config/config.json`, so
 an old file works. `EAS` settings are ignored (EAS decoding was removed).
@@ -20,13 +21,16 @@ an old file works. `EAS` settings are ignored (EAS decoding was removed).
 when it stops (also when the dongle is unplugged), and limits it to the
 network, USB devices and its spool folder.
 
+On the server machine, `sudo ./install.sh --with-reader` does all of the
+steps below (see `docs/SOURCE.md`). On another machine (for example a Pi
+next to the aerial), do them by hand:
+
 ```
 sudo apt install rtl-sdr multimon-ng python3
 sudo useradd --system --user-group --no-create-home --home-dir /nonexistent \
     --shell /usr/sbin/nologin pagermon-reader
 
-# Program (root-owned, read-only for the service). Set the frequency in
-# /opt/pagermon-reader/reader.sh.
+# Program (root-owned, read-only for the service).
 sudo install -d -m 0755 /opt/pagermon-reader
 sudo install -m 0644 pagermon_reader.py /opt/pagermon-reader/
 sudo install -m 0755 reader.sh /opt/pagermon-reader/
@@ -36,6 +40,9 @@ sudo install -d -m 0750 -g pagermon-reader /etc/pagermon-reader
 sudo install -m 0640 -g pagermon-reader config/config.example.json \
     /etc/pagermon-reader/config.json
 sudoedit /etc/pagermon-reader/config.json
+
+# Radio settings: frequency, rtl_fm options, decoders (see reader.sh)
+echo 'PAGERMON_FREQUENCY=148.5875M' | sudo tee /etc/pagermon-reader/reader.env
 
 sudo install -m 0644 pagermon-reader.service /etc/systemd/system/
 sudo systemctl daemon-reload

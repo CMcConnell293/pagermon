@@ -1,3 +1,9 @@
+# Unreleased
+* Install from source on Debian 13 and 64-bit Raspberry Pi OS: `install.sh` (install and upgrade, optional reader), server systemd unit, docs/SOURCE.md
+* Python packages are hash-checked everywhere (requirements.in -> requirements.txt with hashes)
+* Reader: frequency and radio options from /etc/pagermon-reader/reader.env (defaults unchanged)
+* CI: install test on Debian 13 with systemd (amd64, arm64)
+
 # 1.0.1 - 2026-12-09
 * Fix: Docker container failed on every start after the first ("find: '/data': Permission denied"). The entry point now fixes /data ownership only when /data is not owned by uid 1000. CI smoke test now restarts the container.
 
