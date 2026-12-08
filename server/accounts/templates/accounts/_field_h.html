@@ -1,0 +1,10 @@
+{% comment %}Horizontal form field (legacy register/profile markup).
+has-error / has-success as legacy: red when empty and required, or invalid.{% endcomment %}
+<div class="form-group{% if field.errors %} has-error{% elif field.form.is_bound %} has-success{% elif field.field.required and not field.value %} has-error{% elif field.field.required %} has-success{% endif %}">
+  <label for="{{ field.id_for_label }}" class="col-xs-4 col-sm-3 control-label">{{ field.label }}</label>
+  <div class="col-xs-8 col-sm-9">
+    {% if readonly %}<input class="form-control" type="text" value="{{ readonly }}" disabled>{% else %}{{ field.as_widget }}{% endif %}
+    {% if help %}<span class="help-block">{{ help }}</span>{% endif %}
+    {% for error in field.errors %}<span class="text-danger pull-left">{{ error }}</span>{% endfor %}
+  </div>
+</div>

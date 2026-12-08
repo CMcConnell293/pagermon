@@ -126,7 +126,8 @@ owner approval for look.
    contract check passes (0 failures, with `contract/changes.json`).
    `contract/concurrency.py` checks parallel duplicate POSTs.
 4. Done: plugins (docs/PLUGINS.md).
-5. UI pages, one by one, with owner review. Done: Messages page. Remaining admin API
+5. UI pages, one by one, with owner review. Done: Messages page,
+   account pages (login, logout, profile, password, register). Remaining admin API
    (users, capcode detail/delete/import) as the UI needs it.
 6. Reader.
 7. Docker image, MIGRATING.md (started), PLUGINS.md.

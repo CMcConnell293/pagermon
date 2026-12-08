@@ -13,6 +13,7 @@ Environment variables:
     PAGERMON_LOG_LEVEL      DEBUG, INFO, WARNING or ERROR (default INFO).
 """
 
+import datetime
 import os
 import secrets
 import tempfile
@@ -68,7 +69,9 @@ INSTALLED_APPS = [
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
+    'django.contrib.messages',
     'django.contrib.staticfiles',
+    'axes',
     'accounts',
     'paging',
     'web',
@@ -82,7 +85,10 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Last, as the django-axes documentation says.
+    'axes.middleware.AxesMiddleware',
 ]
 
 ROOT_URLCONF = 'pagermon.urls'
@@ -96,6 +102,7 @@ TEMPLATES = [
             'context_processors': [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
             ],
         },
     },
@@ -123,6 +130,23 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = 'accounts.User'
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+LOGIN_URL = '/auth/login'
+
+# Login throttle (D8). Legacy: 5 free tries, then up to 15 minutes.
+# The lock is per username + IP address, so an attacker cannot lock a
+# user out from every address, and users behind one proxy address do
+# not lock each other out.
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = datetime.timedelta(minutes=15)
+AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_CALLABLE = 'accounts.views.lockout'
+AXES_DISABLE_ACCESS_LOG = True  # Store failed attempts only.
+AXES_VERBOSE = False
 
 # PBKDF2 for new hashes. LegacyBCrypt only verifies imported legacy hashes;
 # Django rehashes them to PBKDF2 at the next successful login.

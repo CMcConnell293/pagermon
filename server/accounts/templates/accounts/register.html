@@ -1,0 +1,25 @@
+{% extends "web/base.html" %}
+{% block content_class %}container{% endblock %}
+{% block content %}
+<div class="row pm-pt-11"></div>
+<div class="row pm-pt-10">
+  <div class="col-sm-6 col-xs-12">
+    <h4 class="pm-pl-15">Registration</h4>
+  </div>
+  <div class="col-xs-12">
+    <hr />
+    <form method="post" action="/auth/register" class="form-horizontal">
+      {% csrf_token %}
+      <h5>User Details</h5>
+      {% include "accounts/_field_h.html" with field=form.username help="Minimum Length - 6 Characters" %}
+      {% include "accounts/_field_h.html" with field=form.first_name help="Required" %}
+      {% include "accounts/_field_h.html" with field=form.last_name %}
+      {% include "accounts/_field_h.html" with field=form.email help="Required" %}
+      {% include "accounts/_field_h.html" with field=form.password help="At least 10 characters; not a common password" %}
+      <div class="btn-group-vertical" id="buttons-aliasDetail">
+        <button type="submit" class="btn btn-success">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

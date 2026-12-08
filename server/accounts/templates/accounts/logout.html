@@ -1,0 +1,17 @@
+{% extends "web/base.html" %}
+{% block content_class %}container{% endblock %}
+{% block content %}
+<div class="row pm-pt-11"></div>
+<div class="row pm-pt-10">
+  <div class="col-xs-12">
+    <h4 class="pm-pl-15">Sign Out</h4>
+    <hr />
+    <div class="col-xs-12 col-md-offset-2 col-md-8">
+      <form method="post" action="/auth/logout">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-warning btn-lg">Sign Out</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -59,6 +59,21 @@
     }
   });
 
+  // Sign Out link posts a form (CSRF-safe); GET shows a button page.
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('[data-pm-logout]');
+    var form = document.getElementById('pm-logout-form');
+    if (link && form) {
+      event.preventDefault();
+      form.submit();
+    }
+    var close = event.target.closest('[data-pm-close-alert]');
+    if (close) {
+      var alert = close.closest('.alert');
+      if (alert && alert.parentNode) { alert.parentNode.removeChild(alert); }
+    }
+  });
+
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') { closeDropdowns(null); }
   });
@@ -90,6 +105,16 @@
   };
 
   document.addEventListener('DOMContentLoaded', function () {
+    // Success alerts close after 3 s (legacy $timeout 3000).
+    var autohide = document.querySelectorAll('[data-pm-autohide]');
+    for (var i = 0; i < autohide.length; i++) {
+      (function (alert) {
+        window.setTimeout(function () {
+          if (alert.parentNode) { alert.parentNode.removeChild(alert); }
+        }, 3000);
+      }(autohide[i]));
+    }
+
     // Navbar hide/show triangle.
     var navToggle = document.getElementById('pm-nav-toggle');
     if (navToggle) {

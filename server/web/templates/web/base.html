@@ -54,7 +54,7 @@
             <li><a href="/auth/reset"><span class="fa fa-fw fa-key"></span> Reset Password</a></li>
           </ul>
         </li>
-        <li><a href="/auth/logout"><span class="fa fa-fw fa-sign-out"></span> Sign Out</a></li>
+        <li><a href="/auth/logout" data-pm-logout><span class="fa fa-fw fa-sign-out"></span> Sign Out</a></li>
         {% else %}
         {% if register %}<li><a href="/auth/register"><span class="fa fa-fw fa-user"></span> Register</a></li>{% endif %}
         <li><a href="/auth/login"><span class="fa fa-fw fa-sign-in"></span> Sign In</a></li>
@@ -67,7 +67,14 @@
   </div>
 </nav>
 
-<div id="content" class="container-fluid">
+{% if login %}<form method="post" action="/auth/logout" id="pm-logout-form" class="hidden">{% csrf_token %}</form>{% endif %}
+{% for message in messages %}
+<div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %} alert-dismissable alert-fixed fade in"{% if message.level_tag == 'success' %} data-pm-autohide{% endif %}>
+  <button type="button" class="close" data-pm-close-alert aria-label="Close">&times;</button>
+  <strong>{{ message }}</strong>
+</div>
+{% endfor %}
+<div id="content" class="{% block content_class %}container-fluid{% endblock %}">
 {% block content %}{% endblock %}
 </div>
 

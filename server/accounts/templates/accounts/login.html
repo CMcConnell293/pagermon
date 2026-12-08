@@ -1,0 +1,26 @@
+{% extends "web/base.html" %}
+{% block content_class %}container{% endblock %}
+{% block content %}
+<div class="row pm-pt-11"></div>
+{% if form.non_field_errors %}
+<div class="alert alert-danger alert-dismissable alert-fixed fade in">
+  <button type="button" class="close" data-pm-close-alert aria-label="Close">&times;</button>
+  <strong>Login Error: {{ form.non_field_errors.0 }}</strong>
+</div>
+{% endif %}
+<div class="row pm-pt-10">
+  <div class="col-xs-12">
+    <h4 class="pm-pl-15">Login</h4>
+    <hr />
+    <div class="col-xs-12 col-md-offset-2 col-md-8">
+      <form method="post" action="/auth/login">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% include "accounts/_field_v.html" with field=form.username %}
+        {% include "accounts/_field_v.html" with field=form.password %}
+        <button type="submit" class="btn btn-warning btn-lg">Login</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

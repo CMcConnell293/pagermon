@@ -1,0 +1,29 @@
+{% extends "web/base.html" %}
+{% block content_class %}container{% endblock %}
+{% block content %}
+<div class="row pm-pt-11"></div>
+<div class="row pm-pt-10">
+  <div class="col-sm-6 col-xs-12">
+    <h4 class="pm-pl-15"><a href="/auth/profile">{{ request.user.username }}</a></h4>
+  </div>
+  <div class="col-xs-12">
+    <hr />
+    <form method="post" action="/auth/profile" class="form-horizontal">
+      {% csrf_token %}
+      <h5>User Details</h5>
+      <div class="form-group">
+        <label class="col-xs-4 col-sm-3 control-label">Username</label>
+        <div class="col-xs-8 col-sm-9">
+          <input class="form-control" type="text" value="{{ request.user.username }}" disabled>
+        </div>
+      </div>
+      {% include "accounts/_field_h.html" with field=form.first_name help="Required" %}
+      {% include "accounts/_field_h.html" with field=form.last_name %}
+      {% include "accounts/_field_h.html" with field=form.email help="Required" %}
+      <div class="btn-group-vertical" id="buttons-aliasDetail">
+        <button type="submit" class="btn btn-success">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

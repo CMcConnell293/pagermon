@@ -9,3 +9,5 @@ bcrypt==5.1.0
 whitenoise==6.12.0
 # Sanitises the admin-written HTML of the front-page popup (D9).
 nh3==0.3.8
+# Login throttle (D8). No required dependencies.
+django-axes==9.1.0

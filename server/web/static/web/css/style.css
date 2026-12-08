@@ -463,6 +463,9 @@ body {
 .pm-empty { text-align: center; vertical-align: middle; }
 .pm-github { vertical-align: middle; }
 .pm-popover-btn { display: block; }
+.pm-pt-10 { padding-top: 10px; }
+.pm-pt-11 { padding-top: 11px; }
+.pm-pl-15 { padding-left: 15px; }
 
 /* Navbar hide/show (legacy: jQuery animate "fast" = 200 ms). */
 .navbar-fixed-top, #content { transition: margin-top 0.2s; }

@@ -71,3 +71,16 @@ python manage.py import_legacy --db /old/messages.db \
 | External files | CDNs, Google Fonts, Font Awesome kit, Google Analytics | none; all files are served by PagerMon |
 | Front-page popup HTML | raw | sanitised (no scripts, no styles) |
 | `faKey`, Google Analytics settings | used | not used |
+
+## Account pages
+
+| Area | Legacy | New |
+|------|--------|-----|
+| Login, profile, password, register | JSON calls from AngularJS | HTML forms with CSRF tokens |
+| Login throttle | express-brute, per IP | django-axes: 5 failures, then 15 minutes, per username + IP |
+| Login errors | "User Disabled" showed that the account exists | one message for every failure |
+| Sign Out | GET link (any site could sign you out) | the link posts a form |
+| Password change | new password only | current password also needed; other sessions end |
+| Password rules | at least 6 characters | at least 10 characters, not common, not like the username |
+| Username/email checks while typing (`/auth/userCheck/...`) | open endpoints (showed which accounts exist) | removed; the form shows the error on save |
+| After login | admin to `/admin`, user to `/` | same; a safe `next` URL wins |
