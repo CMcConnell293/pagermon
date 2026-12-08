@@ -1,0 +1,2211 @@
+{
+  "ingest.form.ok": {
+    "status": 200,
+    "type": "text/html",
+    "text": "6"
+  },
+  "ingest.json.ok": {
+    "status": 200,
+    "type": "text/html",
+    "text": "7"
+  },
+  "ingest.json.repeat_uuid": {
+    "status": 200,
+    "type": "text/html",
+    "text": "8"
+  },
+  "ingest.no_datetime_no_source": {
+    "status": 200,
+    "type": "text/html",
+    "text": "9"
+  },
+  "ingest.badkey": {
+    "status": 401,
+    "type": "application/json",
+    "json": {
+      "error": {
+        "name": "AuthenticationError",
+        "message": "Unauthorized",
+        "text": "AuthenticationError: Unauthorized"
+      }
+    }
+  },
+  "ingest.nokey": {
+    "status": 401,
+    "type": "application/json",
+    "json": {
+      "error": {
+        "name": "AuthenticationError",
+        "message": "Unauthorized",
+        "text": "AuthenticationError: Unauthorized"
+      }
+    }
+  },
+  "ingest.user_session": {
+    "status": 401,
+    "type": "application/json",
+    "json": {
+      "error": {
+        "name": "AuthenticationError",
+        "message": "Unauthorized",
+        "text": "AuthenticationError: Unauthorized"
+      }
+    }
+  },
+  "ingest.missing_message": {
+    "status": 500,
+    "type": "application/json",
+    "json": {
+      "message": "Error - address or message missing"
+    }
+  },
+  "ingest.missing_address": {
+    "status": 500,
+    "type": "application/json",
+    "json": {
+      "message": "Error - address or message missing"
+    }
+  },
+  "ingest.duplicate": {
+    "status": 200,
+    "type": "text/html",
+    "text": "Ignoring duplicate"
+  },
+  "ingest.ignored_capcode": {
+    "status": 200,
+    "type": "text/html",
+    "text": "Ignoring filtered"
+  },
+  "ingest.unknown_capcode": {
+    "status": 200,
+    "type": "text/html",
+    "text": "10"
+  },
+  "ingest.read.form": {
+    "status": 200,
+    "type": "application/json",
+    "json": [
+      {
+        "id": 6,
+        "address": "1234567",
+        "message": "Form encoded message",
+        "source": "CT",
+        "timestamp": 1700000000,
+        "alias_id": 1,
+        "alias": "Fire Brigade",
+        "agency": "FIRE",
+        "icon": "fire",
+        "color": "red",
+        "ignore": 0,
+        "wildcard": 0
+      }
+    ]
+  },
+  "ingest.read.json": {
+    "status": 200,
+    "type": "application/json",
+    "json": [
+      {
+        "id": 7,
+        "address": "1234568",
+        "message": "JSON message",
+        "source": "CT",
+        "timestamp": 1700000001,
+        "alias_id": 2,
+        "alias": "Ambulance 1",
+        "agency": "AMBULANCE",
+        "icon": "ambulance",
+        "color": "green",
+        "ignore": 0,
+        "wildcard": 0
+      }
+    ]
+  },
+  "ingest.read.unknown_capcode": {
+    "status": 200,
+    "type": "application/json",
+    "json": [
+      {
+        "id": 10,
+        "address": "7654321",
+        "message": "No alias",
+        "source": "CT",
+        "timestamp": 1700000007,
+        "alias_id": null,
+        "alias": null,
+        "agency": null,
+        "icon": null,
+        "color": null,
+        "ignore": null,
+        "wildcard": 0
+      }
+    ]
+  },
+  "ingest.hostile.html": {
+    "status": 200,
+    "type": "text/html",
+    "text": "11"
+  },
+  "ingest.hostile.html.read": {
+    "status": 200,
+    "type": "application/json",
+    "json": [
+      {
+        "id": 11,
+        "address": "1234567",
+        "message": "<img src=x onerror=alert(1)><script>alert(2)</script>",
+        "source": "CT",
+        "timestamp": 1700000008,
+        "alias_id": 1,
+        "alias": "Fire Brigade",
+        "agency": "FIRE",
+        "icon": "fire",
+        "color": "red",
+        "ignore": 0,
+        "wildcard": 0
+      }
+    ]
+  },
+  "ingest.hostile.sql_dquote": {
+    "status": 500,
+    "type": "application/json",
+    "json": {
+      "errno": 1,
+      "code": "SQLITE_ERROR"
+    }
+  },
+  "ingest.hostile.sql_squote": {
+    "status": 200,
+    "type": "text/html",
+    "text": "12"
+  },
+  "ingest.hostile.sql_like": {
+    "status": 200,
+    "type": "text/html",
+    "text": "13"
+  },
+  "ingest.after_hostile.list": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 13,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 13,
+          "address": "%",
+          "message": "like wildcard address",
+          "source": "CT",
+          "timestamp": 1700000011,
+          "alias_id": null,
+          "alias": null,
+          "agency": null,
+          "icon": null,
+          "color": null,
+          "ignore": null,
+          "wildcard": 0
+        },
+        {
+          "id": 12,
+          "address": "12'34567",
+          "message": "squote address",
+          "source": "CT",
+          "timestamp": 1700000010,
+          "alias_id": null,
+          "alias": null,
+          "agency": null,
+          "icon": null,
+          "color": null,
+          "ignore": null,
+          "wildcard": 0
+        },
+        {
+          "id": 11,
+          "address": "1234567",
+          "message": "<img src=x onerror=alert(1)><script>alert(2)</script>",
+          "source": "CT",
+          "timestamp": 1700000008,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 10,
+          "address": "7654321",
+          "message": "No alias",
+          "source": "CT",
+          "timestamp": 1700000007,
+          "alias_id": null,
+          "alias": null,
+          "agency": null,
+          "icon": null,
+          "color": null,
+          "ignore": null,
+          "wildcard": 0
+        },
+        {
+          "id": 8,
+          "address": "1234569",
+          "message": "Repeated message",
+          "source": "CT",
+          "timestamp": 1700000002,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 7,
+          "address": "1234568",
+          "message": "JSON message",
+          "source": "CT",
+          "timestamp": 1700000001,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 6,
+          "address": "1234567",
+          "message": "Form encoded message",
+          "source": "CT",
+          "timestamp": 1700000000,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": null,
+          "alias": null,
+          "agency": null,
+          "icon": null,
+          "color": null,
+          "ignore": null,
+          "wildcard": 0
+        },
+        {
+          "id": 5,
+          "address": "1234570",
+          "message": "This is a Test Message to Address 1234570",
+          "source": "Client 4",
+          "timestamp": 1529494321,
+          "alias_id": null,
+          "alias": null,
+          "agency": null,
+          "icon": null,
+          "color": null,
+          "ignore": null,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": null,
+          "alias": null,
+          "agency": null,
+          "icon": null,
+          "color": null,
+          "ignore": null,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": null,
+          "alias": null,
+          "agency": null,
+          "icon": null,
+          "color": null,
+          "ignore": null,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": null,
+          "alias": null,
+          "agency": null,
+          "icon": null,
+          "color": null,
+          "ignore": null,
+          "wildcard": 0
+        },
+        {
+          "id": 9,
+          "address": "1234567",
+          "message": "No time",
+          "source": "UNK",
+          "timestamp": 1,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "wildcard.capcode.create": {
+    "status": 200,
+    "type": "text/html",
+    "text": "5"
+  },
+  "wildcard.ingest.match": {
+    "status": 200,
+    "type": "text/html",
+    "text": "6"
+  },
+  "wildcard.ingest.exact_wins": {
+    "status": 200,
+    "type": "text/html",
+    "text": "7"
+  },
+  "wildcard.read.match": {
+    "status": 200,
+    "type": "application/json",
+    "json": [
+      {
+        "id": 6,
+        "address": "1234599",
+        "message": "Wildcard match",
+        "source": "CT",
+        "timestamp": 1700000000,
+        "alias_id": 5,
+        "alias": "Wildcard 12345__",
+        "agency": "WILD",
+        "icon": "question",
+        "color": "black",
+        "ignore": 0,
+        "wildcard": 1
+      }
+    ]
+  },
+  "wildcard.read.exact_wins": {
+    "status": 200,
+    "type": "application/json",
+    "json": [
+      {
+        "id": 7,
+        "address": "1234567",
+        "message": "Exact match",
+        "source": "CT",
+        "timestamp": 1700000001,
+        "alias_id": 1,
+        "alias": "Fire Brigade",
+        "agency": "FIRE",
+        "icon": "fire",
+        "color": "red",
+        "ignore": 0,
+        "wildcard": 0
+      }
+    ]
+  },
+  "wildcard.capcodes.list": {
+    "status": 200,
+    "type": "application/json",
+    "json": [
+      {
+        "id": 5,
+        "address": "12345__",
+        "alias": "Wildcard 12345__",
+        "agency": "WILD",
+        "icon": "question",
+        "color": "black",
+        "pluginconf": "{}",
+        "ignore": 0
+      },
+      {
+        "id": 1,
+        "address": "1234567",
+        "alias": "Fire Brigade",
+        "agency": "FIRE",
+        "icon": "fire",
+        "color": "red",
+        "pluginconf": null,
+        "ignore": 0
+      },
+      {
+        "id": 2,
+        "address": "1234568",
+        "alias": "Ambulance 1",
+        "agency": "AMBULANCE",
+        "icon": "ambulance",
+        "color": "green",
+        "pluginconf": null,
+        "ignore": 0
+      },
+      {
+        "id": 3,
+        "address": "1234569",
+        "alias": "Police Station",
+        "agency": "POLICE",
+        "icon": "gavel",
+        "color": "blue",
+        "pluginconf": null,
+        "ignore": 0
+      },
+      {
+        "id": 4,
+        "address": "1234570",
+        "alias": "Ignore Capcode",
+        "agency": "IGNORE",
+        "icon": "",
+        "color": "",
+        "pluginconf": null,
+        "ignore": 1
+      }
+    ]
+  },
+  "wildcard.capcode.export": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "status": "ok",
+      "data": "id,address,alias,agency,icon,color,pluginconf,ignore\n5,12345__,Wildcard 12345__,WILD,question,black,{},0\n1,1234567,Fire Brigade,FIRE,fire,red,null,0\n2,1234568,Ambulance 1,AMBULANCE,ambulance,green,null,0\n3,1234569,Police Station,POLICE,gavel,blue,null,0\n4,1234570,Ignore Capcode,IGNORE,,,null,1"
+    }
+  },
+  "read.refresh": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "status": "ok"
+    }
+  },
+  "read.list.default": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "read.list.limit2_page2": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 2,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 1,
+        "pageCount": 2,
+        "msgCount": 4,
+        "offset": 2,
+        "offsetEnd": 4
+      },
+      "messages": [
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "read.list.state_leak": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {},
+      "messages": []
+    }
+  },
+  "read.list.limit_over_max": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {},
+      "messages": []
+    }
+  },
+  "read.list.page_past_end": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "read.list.page_zero": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "read.id.exists": {
+    "status": 200,
+    "type": "application/json",
+    "json": [
+      {
+        "id": 1,
+        "address": "1234567",
+        "message": "This is a Test Message to Address 1234567",
+        "source": "Client 1",
+        "timestamp": 1529487722,
+        "alias_id": 1,
+        "alias": "Fire Brigade",
+        "agency": "FIRE",
+        "icon": "fire",
+        "color": "red",
+        "ignore": 0,
+        "wildcard": 0
+      }
+    ]
+  },
+  "read.id.missing": {
+    "status": 200,
+    "type": "application/json",
+    "json": []
+  },
+  "read.id.ignored_capcode": {
+    "status": 200,
+    "type": "application/json",
+    "json": [
+      {
+        "id": 5,
+        "address": "1234570",
+        "message": "This is a Test Message to Address 1234570",
+        "source": "Client 4",
+        "timestamp": 1529494321,
+        "alias_id": 4,
+        "alias": "Ignore Capcode",
+        "agency": "IGNORE",
+        "icon": "",
+        "color": "",
+        "ignore": 1,
+        "wildcard": 0
+      }
+    ]
+  },
+  "read.search.term": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "read.search.no_hit": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {},
+      "messages": []
+    }
+  },
+  "read.search.agency": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 2,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "read.search.address": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 1,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "read.search.alias": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 1,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "read.search.limit2_page2": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 2,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 1,
+        "pageCount": 2,
+        "msgCount": 4,
+        "offset": 2,
+        "offsetEnd": 4
+      },
+      "messages": [
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "hidecapcode.refresh": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "status": "ok"
+    }
+  },
+  "hidecapcode.list.anon": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0
+        },
+        {
+          "id": 3,
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0
+        },
+        {
+          "id": 2,
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0
+        },
+        {
+          "id": 1,
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0
+        }
+      ]
+    }
+  },
+  "hidecapcode.list.user": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0
+        },
+        {
+          "id": 3,
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0
+        },
+        {
+          "id": 2,
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0
+        },
+        {
+          "id": 1,
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0
+        }
+      ]
+    }
+  },
+  "hidecapcode.list.admin": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "hidecapcode.id.anon": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "id": 1,
+      "message": "This is a Test Message to Address 1234567",
+      "source": "Client 1",
+      "timestamp": 1529487722,
+      "alias_id": 1,
+      "alias": "Fire Brigade",
+      "agency": "FIRE",
+      "icon": "fire",
+      "color": "red",
+      "ignore": 0
+    }
+  },
+  "hidecapcode.id.admin": {
+    "status": 200,
+    "type": "application/json",
+    "json": [
+      {
+        "id": 1,
+        "address": "1234567",
+        "message": "This is a Test Message to Address 1234567",
+        "source": "Client 1",
+        "timestamp": 1529487722,
+        "alias_id": 1,
+        "alias": "Fire Brigade",
+        "agency": "FIRE",
+        "icon": "fire",
+        "color": "red",
+        "ignore": 0,
+        "wildcard": 0
+      }
+    ]
+  },
+  "hidecapcode.id.missing.anon": {
+    "status": 500,
+    "type": "application/json",
+    "json": {}
+  },
+  "hidecapcode.search.anon": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0
+        },
+        {
+          "id": 3,
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0
+        },
+        {
+          "id": 2,
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0
+        },
+        {
+          "id": 1,
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0
+        }
+      ]
+    }
+  },
+  "apisecurity.refresh": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "status": "ok"
+    }
+  },
+  "apisecurity.list.anon": {
+    "status": 401,
+    "type": "application/json",
+    "json": {
+      "error": {
+        "name": "AuthenticationError",
+        "message": "Unauthorized",
+        "text": "AuthenticationError: Unauthorized"
+      }
+    }
+  },
+  "apisecurity.list.badkey": {
+    "status": 401,
+    "type": "application/json",
+    "json": {
+      "error": {
+        "name": "AuthenticationError",
+        "message": "Unauthorized",
+        "text": "AuthenticationError: Unauthorized"
+      }
+    }
+  },
+  "apisecurity.list.apikey": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "apisecurity.list.user": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "apisecurity.id.anon": {
+    "status": 401,
+    "type": "application/json",
+    "json": {
+      "error": {
+        "name": "AuthenticationError",
+        "message": "Unauthorized",
+        "text": "AuthenticationError: Unauthorized"
+      }
+    }
+  },
+  "apisecurity.search.anon": {
+    "status": 401,
+    "type": "application/json",
+    "json": {
+      "error": {
+        "name": "AuthenticationError",
+        "message": "Unauthorized",
+        "text": "AuthenticationError: Unauthorized"
+      }
+    }
+  },
+  "pdwmode.refresh": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "status": "ok"
+    }
+  },
+  "pdwmode.ingest.unknown_capcode": {
+    "status": 200,
+    "type": "text/html",
+    "text": "6"
+  },
+  "pdwmode.list.anon": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "pdwmode.list.admin": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "pdwmode.id.unknown_capcode.anon": {
+    "status": 200,
+    "type": "application/json",
+    "json": {}
+  },
+  "pdwmode.id.known_capcode.anon": {
+    "status": 200,
+    "type": "application/json",
+    "json": {}
+  },
+  "pdwmode.id.ignored_capcode.anon": {
+    "status": 200,
+    "type": "application/json",
+    "json": {}
+  },
+  "pdwmode.search.anon": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "pdwadmin.refresh": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "status": "ok"
+    }
+  },
+  "pdwadmin.ingest.unknown_capcode": {
+    "status": 200,
+    "type": "text/html",
+    "text": "6"
+  },
+  "pdwadmin.list.anon": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 4,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "pdwadmin.list.admin": {
+    "status": 200,
+    "type": "application/json",
+    "json": {
+      "init": {
+        "limit": 20,
+        "replaceText": [
+          {
+            "match": "firecall",
+            "replace": "This is a call about fires"
+          },
+          {
+            "match": "alert",
+            "highlight": true,
+            "replace": ""
+          }
+        ],
+        "currentPage": 0,
+        "pageCount": 1,
+        "msgCount": 5,
+        "offset": 0,
+        "offsetEnd": 20
+      },
+      "messages": [
+        {
+          "id": 6,
+          "address": "7654321",
+          "message": "No alias",
+          "source": "CT",
+          "timestamp": 1700000000,
+          "alias_id": null,
+          "alias": null,
+          "agency": null,
+          "icon": null,
+          "color": null,
+          "ignore": null,
+          "wildcard": 0
+        },
+        {
+          "id": 4,
+          "address": "1234569",
+          "message": "This is a Test Message to Address 1234569",
+          "source": "Client 3",
+          "timestamp": 1529495672,
+          "alias_id": 3,
+          "alias": "Police Station",
+          "agency": "POLICE",
+          "icon": "gavel",
+          "color": "blue",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 3,
+          "address": "1234568",
+          "message": "This is a Test Message to Address 1234568",
+          "source": "Client 1",
+          "timestamp": 1529489509,
+          "alias_id": 2,
+          "alias": "Ambulance 1",
+          "agency": "AMBULANCE",
+          "icon": "ambulance",
+          "color": "green",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 2,
+          "address": "1234567",
+          "message": "This is another Test Message to Address 1234567",
+          "source": "Client 2",
+          "timestamp": 1529488007,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        },
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,120 @@
+# PagerMon (hardened fork) — Architecture
+
+Status: draft 2 (2026-12-08). This file records the decisions for the
+rewrite. Change it when a decision changes.
+
+## 1. Decisions
+
+| ID  | Decision |
+|-----|----------|
+| D1  | Server: Python 3 + Django 5.2 LTS (security fixes until April 2028). Next step: Django 6.2. |
+| D2  | Database: SQLite only. MySQL, Oracle and knex are removed. |
+| D3  | Live UI updates: polling with `GET /api/messages?since_id=N`. No socket.io, no SSE. |
+| D4  | Plugins kept: Filter, RegexReplace, MessageRepeat, SimpleWebhook, AdvancedWebhook, Gotify, Pushover, SMTP, Telegram, Discord (webhook), Slack (webhook), Shell (Linux only), Template (docs). Removed: Microsoft Teams (O365 connectors are off), Twitter, Prowl. |
+| D5  | The decoder client is in scope: a Python reader with the stdlib only. |
+| D6  | The UI keeps the current look and function. The project owner makes all look decisions. |
+| D7  | After plugins run on an in-process thread pool, best effort, as today. No outbox. |
+| D8  | Login throttle: `django-axes`. |
+| D9  | Front-page popup: HTML, sanitised with an allow-list (`nh3`). |
+| D10 | EAS (US/Canada SAME) decode is removed. |
+| D11 | This file lives in the repo. |
+
+## 2. Contracts that must not change
+
+Each contract has tests in `contract/` (see §8).
+
+| ID | Contract | Users |
+|----|----------|-------|
+| C1 | `POST /api/messages` and `/post/messages`. Header `apikey`. Body form-encoded or JSON: `address`, `message`, `datetime` (unix s), `source`, optional `UUID`. Response: new id as text, or `Ignoring duplicate` / `Ignoring filtered`. | reader.js, pdw2pagermon.py, psclient.ps1, MessageRepeat |
+| C2 | `GET /api/messages`, `/api/messages/:id`, `/api/messageSearch` with `page`, `limit`, `q`, `agency`, `address`, `alias`. | Dashboards, scripts |
+| C3 | Alias matching: `message.address LIKE capcode.address` (`_` and `%` are wildcards). The most specific capcode wins. | All alias data |
+| C4 | Capcode CSV columns `id,address,alias,agency,icon,color,pluginconf,ignore`. | import.js, backups, PDW filters.ini |
+| C5 | A legacy `messages.db` imports with no data loss. | All installs |
+
+New behaviour is additive only. The known legacy bugs that the new
+server fixes are listed, with a reason, in `contract/changes.json`.
+
+## 3. Repository layout (target)
+
+```
+server/      Django project: pagermon/ (settings), messages/, accounts/,
+             plugins/, web/ (templates, views), static/vendor/,
+             management/commands/ (import_legacy, create_apikey,
+             rebuild_search)
+reader/      Python decoder client
+docker/      Dockerfile, compose.yaml, entrypoint
+contract/    Contract tests (server-agnostic) and legacy fixtures
+docs/        ARCHITECTURE.md, MIGRATING.md, PLUGINS.md
+```
+
+The legacy `server/` and `client/` directories stay until the new server
+passes the contract tests. Moving them is a separate, agreed step.
+
+## 4. Data model and migration (`manage.py import_legacy`)
+
+The import reads the legacy files. It does not change them.
+
+| Legacy | New | Note |
+|--------|-----|------|
+| `messages` | `Message`, same columns, index on `timestamp` | |
+| `capcodes.pluginconf` (text) | `JSONField` | Bad JSON -> `{}` and a log line. Legacy also stores the text `null`. |
+| `users.password` (bcryptjs `$2a$`) | Django password with `bcrypt$` prefix | Tested: Django 5.2 `BCryptPasswordHasher` verifies `$2a$08$` and rehashes to PBKDF2 at login. |
+| `users.lastlogondate` | `last_login` | Two formats in legacy data: `YYYY-MM-DD HH:mm:ss` (auth.js:94) and epoch ms (auth.js:168). |
+| `messages_search_index` (FTS3) | FTS5, triggers on `messages` and `capcodes` | Legacy index goes stale when a capcode is renamed. |
+| `config.json` `auth.keys` | `ApiKey` (hash, prefix, scope `ingest`/`admin`) | Imported keys get scope `admin`. |
+| other `config.json` | `Setting` model + env vars for secrets | |
+| `sessions.db` | not imported | Users log in again. |
+
+SQLite: WAL, `busy_timeout`, Django `transaction_mode="IMMEDIATE"`.
+
+## 5. Flows
+
+Ingest (C1): API key check (hash, `hmac.compare_digest`) -> form
+validation -> before plugins in series (Filter, RegexReplace,
+MessageRepeat), each in try/except -> one IMMEDIATE transaction for the
+duplicate check, alias lookup (bound parameters) and insert ->
+`transaction.on_commit` puts after plugins on a bounded thread pool with
+a timeout per plugin -> response.
+
+Read (C2): one projection function for HideCapcode / PDW / admin view.
+No module-level state. Search pages in SQL.
+
+Known limit (D7): after plugins in the queue are lost if the process
+restarts. This is the same as legacy.
+
+## 6. Security model
+
+- Templates escape all output. JS builds message DOM with `textContent`.
+- CSP `default-src 'self'`, no inline script. All assets are vendored.
+- CSRF on session routes. API-key routes do not use cookies.
+- `django-axes` login throttle.
+- First run: generate `SECRET_KEY` into `/data`; random admin password
+  printed once (or from env). No secrets in the repo.
+- Shell plugin: name `^[A-Za-z0-9_-]+$`, file in `/data/scripts`, fixed
+  argv, message as JSON on stdin, timeout.
+- Container: non-root, read-only root filesystem except `/data`.
+
+## 7. Frontend
+
+Server-rendered Django templates, vendored Bootswatch Paper (Bootstrap 3)
+CSS, Font Awesome Free and htmx. Widget replacements (popovers, colour
+picker, sortable list) need owner approval for look.
+
+## 8. Tests
+
+1. Contract tests: `contract/` records the legacy server
+   (`contract/fixtures/legacy.json`) and checks a server against it.
+2. Migration test with a real `messages.db`.
+3. Hostile-input tests (RF data is attacker-controlled).
+4. Concurrency tests (parallel duplicate POSTs).
+5. Reader golden files from `multimon-ng` output.
+
+## 9. Phases
+
+1. Contract fixtures (done: 71 steps). Django skeleton, models,
+   `import_legacy`.
+2. Ingest and read API (contract tests pass).
+3. Plugins.
+4. UI pages, one by one, with owner review.
+5. Reader.
+6. Docker image, MIGRATING.md, PLUGINS.md.

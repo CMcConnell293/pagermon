@@ -1,0 +1,517 @@
+{
+  "read.list.state_leak": {
+    "reason": "Legacy bug: initData is one module-level object (api.js:34). A paged request changes the answer of the next unrelated request. Expect the same answer as read.list.default.",
+    "legacy": {
+      "status": 200,
+      "type": "application/json",
+      "json": {
+        "init": {},
+        "messages": []
+      }
+    },
+    "expect": {
+      "status": 200,
+      "type": "application/json",
+      "json": {
+        "init": {
+          "limit": 20,
+          "replaceText": [
+            {
+              "match": "firecall",
+              "replace": "This is a call about fires"
+            },
+            {
+              "match": "alert",
+              "highlight": true,
+              "replace": ""
+            }
+          ],
+          "currentPage": 0,
+          "pageCount": 1,
+          "msgCount": 4,
+          "offset": 0,
+          "offsetEnd": 20
+        },
+        "messages": [
+          {
+            "id": 4,
+            "address": "1234569",
+            "message": "This is a Test Message to Address 1234569",
+            "source": "Client 3",
+            "timestamp": 1529495672,
+            "alias_id": 3,
+            "alias": "Police Station",
+            "agency": "POLICE",
+            "icon": "gavel",
+            "color": "blue",
+            "ignore": 0,
+            "wildcard": 0
+          },
+          {
+            "id": 3,
+            "address": "1234568",
+            "message": "This is a Test Message to Address 1234568",
+            "source": "Client 1",
+            "timestamp": 1529489509,
+            "alias_id": 2,
+            "alias": "Ambulance 1",
+            "agency": "AMBULANCE",
+            "icon": "ambulance",
+            "color": "green",
+            "ignore": 0,
+            "wildcard": 0
+          },
+          {
+            "id": 2,
+            "address": "1234567",
+            "message": "This is another Test Message to Address 1234567",
+            "source": "Client 2",
+            "timestamp": 1529488007,
+            "alias_id": 1,
+            "alias": "Fire Brigade",
+            "agency": "FIRE",
+            "icon": "fire",
+            "color": "red",
+            "ignore": 0,
+            "wildcard": 0
+          },
+          {
+            "id": 1,
+            "address": "1234567",
+            "message": "This is a Test Message to Address 1234567",
+            "source": "Client 1",
+            "timestamp": 1529487722,
+            "alias_id": 1,
+            "alias": "Fire Brigade",
+            "agency": "FIRE",
+            "icon": "fire",
+            "color": "red",
+            "ignore": 0,
+            "wildcard": 0
+          }
+        ]
+      }
+    }
+  },
+  "read.list.limit_over_max": {
+    "reason": "Same state-leak bug. limit above maxLimit must fall back to defaultLimit (20) from page 0.",
+    "legacy": {
+      "status": 200,
+      "type": "application/json",
+      "json": {
+        "init": {},
+        "messages": []
+      }
+    },
+    "expect": {
+      "status": 200,
+      "type": "application/json",
+      "json": {
+        "init": {
+          "limit": 20,
+          "replaceText": [
+            {
+              "match": "firecall",
+              "replace": "This is a call about fires"
+            },
+            {
+              "match": "alert",
+              "highlight": true,
+              "replace": ""
+            }
+          ],
+          "currentPage": 0,
+          "pageCount": 1,
+          "msgCount": 4,
+          "offset": 0,
+          "offsetEnd": 20
+        },
+        "messages": [
+          {
+            "id": 4,
+            "address": "1234569",
+            "message": "This is a Test Message to Address 1234569",
+            "source": "Client 3",
+            "timestamp": 1529495672,
+            "alias_id": 3,
+            "alias": "Police Station",
+            "agency": "POLICE",
+            "icon": "gavel",
+            "color": "blue",
+            "ignore": 0,
+            "wildcard": 0
+          },
+          {
+            "id": 3,
+            "address": "1234568",
+            "message": "This is a Test Message to Address 1234568",
+            "source": "Client 1",
+            "timestamp": 1529489509,
+            "alias_id": 2,
+            "alias": "Ambulance 1",
+            "agency": "AMBULANCE",
+            "icon": "ambulance",
+            "color": "green",
+            "ignore": 0,
+            "wildcard": 0
+          },
+          {
+            "id": 2,
+            "address": "1234567",
+            "message": "This is another Test Message to Address 1234567",
+            "source": "Client 2",
+            "timestamp": 1529488007,
+            "alias_id": 1,
+            "alias": "Fire Brigade",
+            "agency": "FIRE",
+            "icon": "fire",
+            "color": "red",
+            "ignore": 0,
+            "wildcard": 0
+          },
+          {
+            "id": 1,
+            "address": "1234567",
+            "message": "This is a Test Message to Address 1234567",
+            "source": "Client 1",
+            "timestamp": 1529487722,
+            "alias_id": 1,
+            "alias": "Fire Brigade",
+            "agency": "FIRE",
+            "icon": "fire",
+            "color": "red",
+            "ignore": 0,
+            "wildcard": 0
+          }
+        ]
+      }
+    }
+  },
+  "read.id.ignored_capcode": {
+    "reason": "Legacy bug: /messages/:id reads row.ignore on an array (api.js:512), so messages of ignored capcodes are returned. The list hides them. Expect {} as the legacy code intended.",
+    "legacy": {
+      "status": 200,
+      "type": "application/json",
+      "json": [
+        {
+          "id": 5,
+          "address": "1234570",
+          "message": "This is a Test Message to Address 1234570",
+          "source": "Client 4",
+          "timestamp": 1529494321,
+          "alias_id": 4,
+          "alias": "Ignore Capcode",
+          "agency": "IGNORE",
+          "icon": "",
+          "color": "",
+          "ignore": 1,
+          "wildcard": 0
+        }
+      ]
+    },
+    "expect": {
+      "status": 200,
+      "type": "application/json",
+      "json": {}
+    }
+  },
+  "pdwmode.id.known_capcode.anon": {
+    "reason": "Legacy bug: in PDW mode /messages/:id reads row.alias on an array, so it returns {} for every message. Expect the row, as in normal mode.",
+    "legacy": {
+      "status": 200,
+      "type": "application/json",
+      "json": {}
+    },
+    "expect": {
+      "status": 200,
+      "type": "application/json",
+      "json": [
+        {
+          "id": 1,
+          "address": "1234567",
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0,
+          "wildcard": 0
+        }
+      ]
+    }
+  },
+  "hidecapcode.id.missing.anon": {
+    "reason": "Legacy bug: HideCapcode mode reads row[0] of an empty result and crashes (500). Expect the same answer as without HideCapcode: [].",
+    "legacy": {
+      "status": 500,
+      "type": "application/json",
+      "json": {}
+    },
+    "expect": {
+      "status": 200,
+      "type": "application/json",
+      "json": []
+    }
+  },
+  "ingest.hostile.sql_dquote": {
+    "reason": "Legacy SQL injection: the address is put into the SQL text (api.js:297). A double quote breaks the query and the SQLite error goes to the caller. Expect a normal insert.",
+    "legacy": {
+      "status": 500,
+      "type": "application/json",
+      "json": {
+        "errno": 1,
+        "code": "SQLITE_ERROR"
+      }
+    },
+    "expect": {
+      "status": 200,
+      "type": "text/html",
+      "text": "12"
+    }
+  },
+  "ingest.hostile.sql_squote": {
+    "reason": "ID moves by one because ingest.hostile.sql_dquote now inserts a row.",
+    "legacy": {
+      "status": 200,
+      "type": "text/html",
+      "text": "12"
+    },
+    "expect": {
+      "status": 200,
+      "type": "text/html",
+      "text": "13"
+    }
+  },
+  "ingest.hostile.sql_like": {
+    "reason": "ID moves by one because ingest.hostile.sql_dquote now inserts a row.",
+    "legacy": {
+      "status": 200,
+      "type": "text/html",
+      "text": "13"
+    },
+    "expect": {
+      "status": 200,
+      "type": "text/html",
+      "text": "14"
+    }
+  },
+  "ingest.after_hostile.list": {
+    "reason": "One more message (the double-quote address) is stored. This entry must be completed when the new server exists: check it by hand, then copy the new record here.",
+    "legacy": {
+      "status": 200,
+      "type": "application/json",
+      "json": {
+        "init": {
+          "limit": 20,
+          "replaceText": [
+            {
+              "match": "firecall",
+              "replace": "This is a call about fires"
+            },
+            {
+              "match": "alert",
+              "highlight": true,
+              "replace": ""
+            }
+          ],
+          "currentPage": 0,
+          "pageCount": 1,
+          "msgCount": 13,
+          "offset": 0,
+          "offsetEnd": 20
+        },
+        "messages": [
+          {
+            "id": 13,
+            "address": "%",
+            "message": "like wildcard address",
+            "source": "CT",
+            "timestamp": 1700000011,
+            "alias_id": null,
+            "alias": null,
+            "agency": null,
+            "icon": null,
+            "color": null,
+            "ignore": null,
+            "wildcard": 0
+          },
+          {
+            "id": 12,
+            "address": "12'34567",
+            "message": "squote address",
+            "source": "CT",
+            "timestamp": 1700000010,
+            "alias_id": null,
+            "alias": null,
+            "agency": null,
+            "icon": null,
+            "color": null,
+            "ignore": null,
+            "wildcard": 0
+          },
+          {
+            "id": 11,
+            "address": "1234567",
+            "message": "<img src=x onerror=alert(1)><script>alert(2)</script>",
+            "source": "CT",
+            "timestamp": 1700000008,
+            "alias_id": 1,
+            "alias": "Fire Brigade",
+            "agency": "FIRE",
+            "icon": "fire",
+            "color": "red",
+            "ignore": 0,
+            "wildcard": 0
+          },
+          {
+            "id": 10,
+            "address": "7654321",
+            "message": "No alias",
+            "source": "CT",
+            "timestamp": 1700000007,
+            "alias_id": null,
+            "alias": null,
+            "agency": null,
+            "icon": null,
+            "color": null,
+            "ignore": null,
+            "wildcard": 0
+          },
+          {
+            "id": 8,
+            "address": "1234569",
+            "message": "Repeated message",
+            "source": "CT",
+            "timestamp": 1700000002,
+            "alias_id": 3,
+            "alias": "Police Station",
+            "agency": "POLICE",
+            "icon": "gavel",
+            "color": "blue",
+            "ignore": 0,
+            "wildcard": 0
+          },
+          {
+            "id": 7,
+            "address": "1234568",
+            "message": "JSON message",
+            "source": "CT",
+            "timestamp": 1700000001,
+            "alias_id": 2,
+            "alias": "Ambulance 1",
+            "agency": "AMBULANCE",
+            "icon": "ambulance",
+            "color": "green",
+            "ignore": 0,
+            "wildcard": 0
+          },
+          {
+            "id": 6,
+            "address": "1234567",
+            "message": "Form encoded message",
+            "source": "CT",
+            "timestamp": 1700000000,
+            "alias_id": 1,
+            "alias": "Fire Brigade",
+            "agency": "FIRE",
+            "icon": "fire",
+            "color": "red",
+            "ignore": 0,
+            "wildcard": 0
+          },
+          {
+            "id": 4,
+            "address": "1234569",
+            "message": "This is a Test Message to Address 1234569",
+            "source": "Client 3",
+            "timestamp": 1529495672,
+            "alias_id": null,
+            "alias": null,
+            "agency": null,
+            "icon": null,
+            "color": null,
+            "ignore": null,
+            "wildcard": 0
+          },
+          {
+            "id": 5,
+            "address": "1234570",
+            "message": "This is a Test Message to Address 1234570",
+            "source": "Client 4",
+            "timestamp": 1529494321,
+            "alias_id": null,
+            "alias": null,
+            "agency": null,
+            "icon": null,
+            "color": null,
+            "ignore": null,
+            "wildcard": 0
+          },
+          {
+            "id": 3,
+            "address": "1234568",
+            "message": "This is a Test Message to Address 1234568",
+            "source": "Client 1",
+            "timestamp": 1529489509,
+            "alias_id": null,
+            "alias": null,
+            "agency": null,
+            "icon": null,
+            "color": null,
+            "ignore": null,
+            "wildcard": 0
+          },
+          {
+            "id": 2,
+            "address": "1234567",
+            "message": "This is another Test Message to Address 1234567",
+            "source": "Client 2",
+            "timestamp": 1529488007,
+            "alias_id": null,
+            "alias": null,
+            "agency": null,
+            "icon": null,
+            "color": null,
+            "ignore": null,
+            "wildcard": 0
+          },
+          {
+            "id": 1,
+            "address": "1234567",
+            "message": "This is a Test Message to Address 1234567",
+            "source": "Client 1",
+            "timestamp": 1529487722,
+            "alias_id": null,
+            "alias": null,
+            "agency": null,
+            "icon": null,
+            "color": null,
+            "ignore": null,
+            "wildcard": 0
+          },
+          {
+            "id": 9,
+            "address": "1234567",
+            "message": "No time",
+            "source": "UNK",
+            "timestamp": 1,
+            "alias_id": 1,
+            "alias": "Fire Brigade",
+            "agency": "FIRE",
+            "icon": "fire",
+            "color": "red",
+            "ignore": 0,
+            "wildcard": 0
+          }
+        ]
+      }
+    },
+    "expect": {
+      "status": 200,
+      "type": "application/json"
+    }
+  }
+}
