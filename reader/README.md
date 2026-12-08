@@ -14,6 +14,50 @@ Python 3 standard library only (Debian: `apt install python3`).
 `config.json` uses the keys of the legacy `client/config/config.json`, so
 an old file works. `EAS` settings are ignored (EAS decoding was removed).
 
+## Run as a service (systemd, Debian)
+
+`pagermon-reader.service` runs `reader.sh` as its own user, restarts it
+when it stops (also when the dongle is unplugged), and limits it to the
+network, USB devices and its spool folder.
+
+```
+sudo apt install rtl-sdr multimon-ng python3
+sudo useradd --system --user-group --no-create-home --home-dir /nonexistent \
+    --shell /usr/sbin/nologin pagermon-reader
+
+# Program (root-owned, read-only for the service). Set the frequency in
+# /opt/pagermon-reader/reader.sh.
+sudo install -d -m 0755 /opt/pagermon-reader
+sudo install -m 0644 pagermon_reader.py /opt/pagermon-reader/
+sudo install -m 0755 reader.sh /opt/pagermon-reader/
+
+# Config (holds the API key: readable by the service group only)
+sudo install -d -m 0750 -g pagermon-reader /etc/pagermon-reader
+sudo install -m 0640 -g pagermon-reader config/config.example.json \
+    /etc/pagermon-reader/config.json
+sudoedit /etc/pagermon-reader/config.json
+
+sudo install -m 0644 pagermon-reader.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now pagermon-reader
+journalctl -u pagermon-reader -f
+```
+
+The spool is `/var/lib/pagermon-reader/spool` (systemd makes it). To keep
+pages from an earlier run, move the old `spool/` folder there and run
+`sudo chown -R pagermon-reader: /var/lib/pagermon-reader`.
+
+Check before the first start:
+
+- The DVB TV driver must not hold the dongle. Debian's `rtl-sdr` package
+  blocks it in `/etc/modprobe.d/`; if `lsmod | grep dvb_usb_rtl28xxu`
+  shows it, unplug and plug in the dongle (or reboot).
+- `ls -l /dev/bus/usb/*/*` shows the dongle in group `plugdev`. The
+  service user gets that group.
+
+Errors in the journal: `usb_open error -3` is a permission problem
+(group). `usb_claim_interface error -6` is the DVB driver.
+
 ## Spool
 
 Each page is written to `spool/` (next to this script) before it is

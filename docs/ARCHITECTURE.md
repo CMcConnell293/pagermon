@@ -27,7 +27,7 @@ rewrite. Change it when a decision changes.
 | D18 | The container runs with an init process (reaps stopped Shell children). |
 | D19 | UI: server-rendered page + small vanilla JS (no htmx, no jQuery, no build step). Vendored: Bootswatch Paper 3.3.7 CSS, Roboto, Font Awesome 5.15.4 Free + v4 shims (server/web/static/vendor/VENDOR.md). |
 | D20 | Static files by WhiteNoise; admin HTML sanitised by nh3. CSP without inline script or style. |
-| D21 | Reader spool: `spool/` next to the reader script (`--spool-dir` to change). |
+| D21 | Reader spool: `spool/` next to the reader script (`--spool-dir` to change). The systemd unit uses `/var/lib/pagermon-reader/spool`. Reader runs on the host, not in a container (owner, 2026-12-08). |
 
 ## 2. Contracts that must not change
 

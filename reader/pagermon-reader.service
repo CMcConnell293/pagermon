@@ -1,0 +1,64 @@
+# PagerMon reader as a systemd service (Debian). Install: see README.md.
+# Edit the frequency in /opt/pagermon-reader/reader.sh, not here.
+[Unit]
+Description=PagerMon reader (rtl_fm | multimon-ng | pagermon_reader.py)
+Wants=network-online.target
+After=network-online.target
+# Never give up: the dongle can be missing for a long time.
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=pagermon-reader
+Group=pagermon-reader
+# USB access to the dongle (Debian rtl-sdr udev rules: group plugdev).
+SupplementaryGroups=plugdev
+ExecStart=/opt/pagermon-reader/reader.sh \
+    --config /etc/pagermon-reader/config.json \
+    --spool-dir /var/lib/pagermon-reader/spool
+# The pipeline exits 0 when rtl_fm stops (dongle unplugged), so restart
+# on any exit, not only on failure.
+Restart=always
+RestartSec=10
+# SIGTERM to all three processes; the reader keeps unsent pages in the
+# spool. Pages are on disk before they are sent.
+KillMode=control-group
+TimeoutStopSec=40
+# /var/lib/pagermon-reader, mode 0700, owned by the service user.
+StateDirectory=pagermon-reader
+StateDirectoryMode=0700
+UMask=0077
+
+# Hardening. The only writable path is the state directory.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# Only USB devices (plus /dev/null etc.). Not PrivateDevices: that hides
+# the dongle.
+DevicePolicy=closed
+DeviceAllow=char-usb_device rw
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+# AF_NETLINK: libusb watches USB hot-plug events.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target
