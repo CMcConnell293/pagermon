@@ -1,3 +1,5 @@
 /spool/
 /config/config.json
 __pycache__/
+# The root .gitignore ignores every "data" dir; keep test fixtures.
+!/tests/data/

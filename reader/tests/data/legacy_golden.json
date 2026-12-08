@@ -1,0 +1,69 @@
+{
+ "_note": "Posts made by legacy/client/reader.js (TZ=Australia/Sydney) for multimon_sample.txt. datetime null = time of reading.",
+ "headers": {
+  "apikey": "golden-key",
+  "content-type": "application/x-www-form-urlencoded"
+ },
+ "posts": [
+  {
+   "address": "1000000",
+   "message": "Test message, disregard",
+   "datetime": null,
+   "source": "GOLD"
+  },
+  {
+   "address": "0123456",
+   "message": "STRUCTURE FIRE 12 MAIN ST",
+   "datetime": null,
+   "source": "GOLD"
+  },
+  {
+   "address": "1511024",
+   "message": "RESPOND GRASS FIRE",
+   "datetime": 1796685330,
+   "source": "GOLD"
+  },
+  {
+   "address": "1511025",
+   "message": "ISO STAMP PAGE",
+   "datetime": 1796685405,
+   "source": "GOLD"
+  },
+  {
+   "address": "0987654",
+   "message": "1234-5678 U[]",
+   "datetime": null,
+   "source": "GOLD"
+  },
+  {
+   "address": "1511026",
+   "message": "[TEST ]BRACKETS <script>alert(1)</script>",
+   "datetime": null,
+   "source": "GOLD"
+  },
+  {
+   "address": "001234567",
+   "message": "Full flex message",
+   "datetime": 1796685600,
+   "source": "GOLD"
+  },
+  {
+   "address": "001234568",
+   "message": "First part ofsecond part",
+   "datetime": 1796685661,
+   "source": "GOLD"
+  },
+  {
+   "address": "001234569",
+   "message": "No KFC flags here",
+   "datetime": 1796685720,
+   "source": "GOLD"
+  },
+  {
+   "address": "2000000",
+   "message": "last page",
+   "datetime": null,
+   "source": "GOLD"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+POCSAG512: Address: 1000000  Function: 0  Alpha:   Test message, disregard<EOT>
+POCSAG1200: Address:  123456  Function: 3  Alpha:   STRUCTURE FIRE 12 MAIN ST<NUL><NUL>
+POCSAG1200: Address: 1511024  Function: 2  Alpha:   08 December 2026 10:15:30 RESPOND GRASS FIRE<ETX>
+POCSAG1200: Address: 1511025  Function: 2  Alpha:   2026-12-08 10:16:45 ISO STAMP PAGE
+POCSAG512: Address:  987654  Function: 0  Numeric: 1234-5678 U[]
+POCSAG512: Address: 1234567  Function: 1
+POCSAG1200: Address: 1511026  Function: 3  Alpha:   ÄTEST ÜBRACKETS<NUL> <script>alert(1)</script>
+POCSAG512: Address: 12  Function: 0  Alpha:   too short address
+FLEX: 2026-12-08 10:20:00 1600/2/K/A 03.127 [001234567] ALN Full flex message
+FLEX|2026-12-08 10:21:00|1600/2/F/A|03.127|001234568|ALN|First part of 
+FLEX|2026-12-08 10:21:01|1600/2/C/A|03.128|001234568|ALN|second part
+FLEX: 2026-12-08 10:22:00 1600/2/A 03.129 [001234569] ALN No KFC flags here
+FLEX: 2026-12-08 10:23:00 1600/2/K/A 03.130 [001234570] TON 
+random junk line from multimon
+POCSAG512: Address: 2000000  Function: 0  Alpha:   last page
