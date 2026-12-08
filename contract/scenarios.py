@@ -1,7 +1,7 @@
 """Server-agnostic contract scenarios.
 
 Each group starts from a fresh server with the seed data in
-server/knex/seeds/test_data.js:
+legacy/server/knex/seeds/test_data.js:
 
   messages (id: address, source, timestamp)
     1: 1234567  Client 1  1529487722

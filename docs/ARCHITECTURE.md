@@ -18,6 +18,8 @@ rewrite. Change it when a decision changes.
 | D9  | Front-page popup: HTML, sanitised with an allow-list (`nh3`). |
 | D10 | EAS (US/Canada SAME) decode is removed. |
 | D11 | This file lives in the repo. |
+| D12 | `GET /api/messages/:id` returns an array in all modes (legacy: an object in HideCapcode mode for non-admin callers). Breaking change, listed in MIGRATING.md. |
+| D13 | Legacy code moves to `legacy/server` and `legacy/client`. It stays until the new server passes the contract tests. |
 
 ## 2. Contracts that must not change
 
@@ -37,7 +39,8 @@ server fixes are listed, with a reason, in `contract/changes.json`.
 ## 3. Repository layout (target)
 
 ```
-server/      Django project: pagermon/ (settings), messages/, accounts/,
+server/      Django project: pagermon/ (settings), paging/ (messages,
+             capcodes; the name avoids django.contrib.messages), accounts/,
              plugins/, web/ (templates, views), static/vendor/,
              management/commands/ (import_legacy, create_apikey,
              rebuild_search)
@@ -45,10 +48,8 @@ reader/      Python decoder client
 docker/      Dockerfile, compose.yaml, entrypoint
 contract/    Contract tests (server-agnostic) and legacy fixtures
 docs/        ARCHITECTURE.md, MIGRATING.md, PLUGINS.md
+legacy/      The legacy Node server and client (D13). Removed after parity.
 ```
-
-The legacy `server/` and `client/` directories stay until the new server
-passes the contract tests. Moving them is a separate, agreed step.
 
 ## 4. Data model and migration (`manage.py import_legacy`)
 

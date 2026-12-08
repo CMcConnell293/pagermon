@@ -1,0 +1,7 @@
+# Runtime dependencies. Exact pins; upgrade on purpose, then run all tests.
+# Django 5.2 is an LTS release (security fixes until April 2028).
+Django==5.2.20
+asgiref==3.13.0
+sqlparse==0.6.1
+# Verifies imported legacy bcryptjs password hashes only.
+bcrypt==5.1.0

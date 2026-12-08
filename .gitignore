@@ -96,3 +96,7 @@ server/coverage/
 
 # macOS Spotlight
 **/.DS_Store
+
+# Python
+__pycache__/
+*.pyc

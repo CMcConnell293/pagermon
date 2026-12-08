@@ -31,8 +31,8 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@v2
         with:
-          file: server/Dockerfile
-          context: ./server
+          file: legacy/server/Dockerfile
+          context: ./legacy/server
           push: true
           tags: ${{ steps.meta.outputs.tags }}
 
@@ -65,8 +65,8 @@ jobs:
       - name: Build and push Docker image - ARMHF
         uses: docker/build-push-action@v2
         with:
-          file: server/Dockerfile.armhf
-          context: ./server
+          file: legacy/server/Dockerfile.armhf
+          context: ./legacy/server
           platforms: linux/arm/v7
           push: true
           tags: ${{ steps.meta.outputs.tags }}-armhf

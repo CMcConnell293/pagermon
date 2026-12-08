@@ -11,6 +11,8 @@ Usage:
         --legacy-dir /path/to/legacy/server --out contract/fixtures/legacy.json
     python3 -m contract.runner check --adapter legacy \
         --legacy-dir /path/to/legacy/server
+    python3 -m contract.runner check --adapter django \
+        --server-dir server --python /path/to/venv/bin/python
 """
 
 import argparse
@@ -95,6 +97,10 @@ def build_adapter(args):
     if args.adapter == 'legacy':
         from contract.adapters.legacy import LegacyAdapter
         return LegacyAdapter(args.legacy_dir, port=args.port)
+    if args.adapter == 'django':
+        from contract.adapters.django_server import DjangoAdapter
+        return DjangoAdapter(args.server_dir, port=args.port,
+                             python=args.python)
     raise SystemExit('Unknown adapter: %s' % args.adapter)
 
 
@@ -164,8 +170,13 @@ def compare(results, fixtures, changes):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('mode', choices=['record', 'check'])
-    parser.add_argument('--adapter', default='legacy')
+    parser.add_argument('--adapter', choices=['legacy', 'django'],
+                        default='legacy')
     parser.add_argument('--legacy-dir', help='Legacy Node server directory')
+    parser.add_argument('--server-dir', default='server',
+                        help='Django server directory (django adapter)')
+    parser.add_argument('--python', help='Python for the Django server '
+                                         '(default: this Python)')
     parser.add_argument('--port', type=int, default=3999)
     parser.add_argument('--out', default=FIXTURE_DEFAULT)
     parser.add_argument('--fixtures', default=FIXTURE_DEFAULT)
@@ -173,7 +184,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     adapter = build_adapter(args)
-    results = run_scenarios(adapter)
+    try:
+        results = run_scenarios(adapter)
+    finally:
+        adapter.cleanup()
 
     if args.mode == 'record':
         with open(args.out, 'w', encoding='utf-8') as handle:

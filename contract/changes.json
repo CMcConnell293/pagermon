@@ -513,5 +513,42 @@
       "status": 200,
       "type": "application/json"
     }
+  },
+  "hidecapcode.id.anon": {
+    "reason": "Owner decision 2026-12-08: /messages/:id returns an array in all modes. Legacy returned an object only in HideCapcode mode for non-admin callers. Breaking change; list it in MIGRATING.md.",
+    "legacy": {
+      "status": 200,
+      "type": "application/json",
+      "json": {
+        "id": 1,
+        "message": "This is a Test Message to Address 1234567",
+        "source": "Client 1",
+        "timestamp": 1529487722,
+        "alias_id": 1,
+        "alias": "Fire Brigade",
+        "agency": "FIRE",
+        "icon": "fire",
+        "color": "red",
+        "ignore": 0
+      }
+    },
+    "expect": {
+      "status": 200,
+      "type": "application/json",
+      "json": [
+        {
+          "id": 1,
+          "message": "This is a Test Message to Address 1234567",
+          "source": "Client 1",
+          "timestamp": 1529487722,
+          "alias_id": 1,
+          "alias": "Fire Brigade",
+          "agency": "FIRE",
+          "icon": "fire",
+          "color": "red",
+          "ignore": 0
+        }
+      ]
+    }
   }
 }

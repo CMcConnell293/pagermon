@@ -1,0 +1,175 @@
+"""Django settings for the PagerMon server.
+
+All runtime state lives in one data directory (PAGERMON_DATA_DIR,
+default ./data). In Docker this is the /data volume. It holds the SQLite
+database, the generated secret key and the Shell plugin scripts.
+
+Environment variables:
+    PAGERMON_DATA_DIR       Data directory (default: ./data).
+    PAGERMON_SECRET_KEY     Secret key. If unset, a key is generated once
+                            into DATA_DIR/secret_key (mode 0600).
+    PAGERMON_ALLOWED_HOSTS  Comma-separated host names (default: *).
+    PAGERMON_DEBUG          "1" for debug mode. Never in production.
+    PAGERMON_LOG_LEVEL      DEBUG, INFO, WARNING or ERROR (default INFO).
+"""
+
+import os
+import secrets
+import tempfile
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = Path(os.environ.get('PAGERMON_DATA_DIR',
+                               BASE_DIR / 'data')).resolve()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _load_secret_key():
+    """Return the secret key from the environment or the data directory.
+
+    Several worker processes can start at the same time. Each writes a
+    complete key to its own temp file, then os.link() publishes it. The
+    link fails if the file exists, so only one key wins, and no process
+    can read a half-written file.
+    """
+    key = os.environ.get('PAGERMON_SECRET_KEY')
+    if key:
+        return key
+    path = DATA_DIR / 'secret_key'
+    if not path.exists():
+        fd, tmp = tempfile.mkstemp(dir=DATA_DIR, prefix='.secret_key.')
+        try:
+            with os.fdopen(fd, 'w', encoding='ascii') as handle:
+                handle.write(secrets.token_urlsafe(50))
+            os.chmod(tmp, 0o600)
+            os.link(tmp, path)
+        except FileExistsError:
+            pass
+        finally:
+            os.remove(tmp)
+    key = path.read_text(encoding='ascii').strip()
+    if not key:
+        raise RuntimeError('%s is empty; delete it to make a new key' % path)
+    return key
+
+
+SECRET_KEY = _load_secret_key()
+DEBUG = os.environ.get('PAGERMON_DEBUG') == '1'
+ALLOWED_HOSTS = [h.strip() for h in
+                 os.environ.get('PAGERMON_ALLOWED_HOSTS', '*').split(',')
+                 if h.strip()]
+
+INSTALLED_APPS = [
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.staticfiles',
+    'accounts',
+    'paging',
+]
+
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+
+ROOT_URLCONF = 'pagermon.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = 'pagermon.wsgi.application'
+
+# SQLite tuning (docs/ARCHITECTURE.md section 4):
+# - WAL lets readers work while one writer writes.
+# - busy_timeout waits for a lock instead of failing at once.
+# - IMMEDIATE takes the write lock at BEGIN, so a read-then-write
+#   transaction (duplicate check + insert) cannot deadlock or race.
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': DATA_DIR / 'pagermon.db',
+        'OPTIONS': {
+            'init_command': ('PRAGMA journal_mode=WAL;'
+                             'PRAGMA synchronous=NORMAL;'
+                             'PRAGMA foreign_keys=ON;'),
+            'timeout': 20,
+            'transaction_mode': 'IMMEDIATE',
+        },
+    }
+}
+
+AUTH_USER_MODEL = 'accounts.User'
+
+# PBKDF2 for new hashes. LegacyBCrypt only verifies imported legacy hashes;
+# Django rehashes them to PBKDF2 at the next successful login.
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+    'accounts.hashers.LegacyBCryptPasswordHasher',
+]
+
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.'
+             'UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.'
+             'MinimumLengthValidator',
+     'OPTIONS': {'min_length': 10}},
+    {'NAME': 'django.contrib.auth.password_validation.'
+             'CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.'
+             'NumericPasswordValidator'},
+]
+
+LANGUAGE_CODE = 'en-us'
+TIME_ZONE = 'UTC'
+USE_I18N = False
+USE_TZ = True
+
+STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
+
+# Cookies and headers. The server is HTTP on a LAN by default, so the
+# Secure flag is off unless PAGERMON_HTTPS=1 (behind a TLS proxy).
+_HTTPS = os.environ.get('PAGERMON_HTTPS') == '1'
+SESSION_COOKIE_SECURE = _HTTPS
+CSRF_COOKIE_SECURE = _HTTPS
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_AGE = 7 * 24 * 60 * 60  # 1 week, as legacy.
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024  # 1 MB, as legacy body limit.
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'plain': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'},
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': os.environ.get('PAGERMON_LOG_LEVEL', 'INFO'),
+    },
+}
