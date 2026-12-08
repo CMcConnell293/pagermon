@@ -1,0 +1,18 @@
+# Runtime dependencies (input). Exact pins; upgrade on purpose, then run
+# all tests. requirements.txt is made from this file with hashes:
+#   pip-compile --generate-hashes --allow-unsafe requirements.in
+# (Dependabot updates both files.)
+# Django 5.2 is an LTS release (security fixes until April 2028).
+Django==5.2.20
+asgiref==3.13.0
+sqlparse==0.6.1
+# Verifies imported legacy bcryptjs password hashes only.
+bcrypt==5.1.0
+# Serves static files (vendored CSS, fonts, JS) with cache headers.
+whitenoise==6.12.0
+# Sanitises the admin-written HTML of the front-page popup (D9).
+nh3==0.3.8
+# Login throttle (D8). No required dependencies.
+django-axes==9.1.0
+# Production WSGI server (Docker). No required dependencies.
+gunicorn==27.0.1

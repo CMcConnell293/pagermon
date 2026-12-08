@@ -1,0 +1,103 @@
+# Tests install.sh on Debian 13 with real systemd, on amd64 and arm64
+# (arm64 = the same Debian userland as 64-bit Raspberry Pi OS).
+# Checks: install, health, service user, reader key, a real page, restart,
+# a second run (upgrade) with the data kept, and release pruning.
+name: Install test
+
+on:
+  push:
+    branches: [hardened]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [hardened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start Debian 13 with systemd
+        run: |
+          mkdir -p /tmp/deb
+          cat > /tmp/deb/Dockerfile <<'EOF'
+          FROM debian:trixie
+          RUN apt-get update && apt-get install -y --no-install-recommends \
+                systemd systemd-sysv dbus curl git ca-certificates \
+              && rm -rf /var/lib/apt/lists/*
+          STOPSIGNAL SIGRTMIN+3
+          CMD ["/sbin/init"]
+          EOF
+          docker build -q -t deb13-systemd /tmp/deb
+          docker run -d --name deb --privileged --cgroupns=host \
+            -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock \
+            -v "$PWD:/src:ro" deb13-systemd
+          for i in $(seq 1 60); do
+            s=$(docker exec deb systemctl is-system-running 2>/dev/null || true)
+            case "$s" in running|degraded) echo "systemd: $s"; break ;; esac
+            sleep 1
+          done
+          docker exec deb sh -c '. /etc/os-release; echo "$PRETTY_NAME $(dpkg --print-architecture)"'
+
+      - name: First install (server + reader)
+        run: |
+          docker exec deb /src/install.sh --with-reader 2>&1 | tee /tmp/install1.log
+          grep -q 'username: admin' /tmp/install1.log
+          grep -q 'Reader installed, not started' /tmp/install1.log
+
+      - name: Checks
+        run: |
+          x() { docker exec deb sh -c "$1"; }
+          x 'curl -fsS http://127.0.0.1:8000/healthz'; echo
+          test "$(x 'stat -c %U /proc/$(systemctl show -p MainPID --value pagermon)')" = pagermon
+          test "$(x 'stat -c "%U %a" /var/lib/pagermon')" = "pagermon 700"
+          test "$(x 'stat -c "%U %G %a" /etc/pagermon-reader/config.json')" = "root pagermon-reader 640"
+          test "$(x 'stat -c %U /opt/pagermon/current/app/manage.py')" = root
+          # The reader key from the installer can send a page.
+          KEY=$(x "python3 -c \"import json; print(json.load(open('/etc/pagermon-reader/config.json'))['apikey'])\"")
+          x "curl -fsS -H 'apikey: $KEY' -H 'Content-Type: application/json' \
+               -d '{\"address\":\"1234567\",\"message\":\"install test\",\"source\":\"CI\"}' \
+               http://127.0.0.1:8000/api/messages"; echo
+          # A wrong key is refused.
+          code=$(x "curl -s -o /dev/null -w '%{http_code}' -H 'apikey: wrong' \
+               -d address=1 -d message=x http://127.0.0.1:8000/api/messages")
+          test "$code" = 401 || test "$code" = 403
+          # Restart works (data dir is 0700 now).
+          x 'systemctl restart pagermon'
+          for i in $(seq 1 30); do x 'curl -fsS http://127.0.0.1:8000/healthz' && break; sleep 1; done
+          test "$(x 'systemctl show -p NRestarts --value pagermon')" = 0
+          x 'systemd-analyze security pagermon | tail -n 1'
+
+      - name: Second run (upgrade) keeps the data
+        run: |
+          sleep 1
+          docker exec deb /src/install.sh --with-reader 2>&1 | tee /tmp/install2.log
+          if grep -q 'username:' /tmp/install2.log; then exit 1; fi
+          count=$(docker exec deb runuser -u pagermon -- sh -c \
+            'cd /opt/pagermon/current/app && PAGERMON_DATA_DIR=/var/lib/pagermon \
+             ../venv/bin/python manage.py shell -v 0 -c \
+             "from paging.models import Message; print(Message.objects.count())"')
+          test "$count" = 1
+          sleep 1
+          docker exec deb /src/install.sh --with-reader >/dev/null 2>&1
+          test "$(docker exec deb sh -c 'ls -1d /opt/pagermon/releases/*/ | wc -l')" = 2
+          docker exec deb readlink /opt/pagermon/current
+
+      - name: Journal on failure
+        if: failure()
+        run: |
+          docker exec deb journalctl -u pagermon --no-pager | tail -n 80 || true

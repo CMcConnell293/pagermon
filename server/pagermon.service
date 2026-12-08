@@ -1,0 +1,63 @@
+# PagerMon server as a systemd service (Debian 13). install.sh installs it.
+# Settings: /etc/pagermon/pagermon.env (TZ, PAGERMON_PORT, ...).
+# Data: /var/lib/pagermon (mode 0700). First admin password: journalctl -u pagermon
+[Unit]
+Description=PagerMon server (gunicorn)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+User=pagermon
+Group=pagermon
+WorkingDirectory=/opt/pagermon/current/app
+Environment=PAGERMON_DATA_DIR=/var/lib/pagermon
+Environment=PAGERMON_STATIC_MANIFEST=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/pagermon/pagermon.env
+# As the Docker entrypoint: database migrations, then the first admin
+# (only if there is no active admin; the password is in the journal).
+ExecStartPre=/opt/pagermon/current/venv/bin/python manage.py migrate --noinput -v 1
+ExecStartPre=/opt/pagermon/current/venv/bin/python manage.py ensure_admin
+ExecStart=/opt/pagermon/current/venv/bin/gunicorn --config gunicorn.conf.py pagermon.wsgi
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+# SIGTERM to the gunicorn master only; it stops the workers. Anything
+# left (e.g. a Shell plugin script) gets SIGKILL after the timeout.
+KillMode=mixed
+TimeoutStopSec=40
+StateDirectory=pagermon
+StateDirectoryMode=0700
+UMask=0077
+
+# Hardening. Writable: /var/lib/pagermon and a private /tmp only.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+# Plugins send HTTP and SMTP; AF_NETLINK for address lookups.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

@@ -1,5 +1,5 @@
 # PagerMon reader as a systemd service (Debian). Install: see README.md.
-# Edit the frequency in /opt/pagermon-reader/reader.sh, not here.
+# Set the frequency in /etc/pagermon-reader/reader.env (see reader.sh).
 [Unit]
 Description=PagerMon reader (rtl_fm | multimon-ng | pagermon_reader.py)
 Wants=network-online.target
@@ -13,6 +13,8 @@ User=pagermon-reader
 Group=pagermon-reader
 # USB access to the dongle (Debian rtl-sdr udev rules: group plugdev).
 SupplementaryGroups=plugdev
+# Frequency and radio options (optional file; see reader.sh).
+EnvironmentFile=-/etc/pagermon-reader/reader.env
 ExecStart=/opt/pagermon-reader/reader.sh \
     --config /etc/pagermon-reader/config.json \
     --spool-dir /var/lib/pagermon-reader/spool
