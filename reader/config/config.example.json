@@ -1,0 +1,7 @@
+{
+  "hostname": "http://127.0.0.1:8000",
+  "apikey": "pm_paste-an-ingest-key-here",
+  "identifier": "RX1",
+  "sendFunctionCode": false,
+  "useTimestamp": true
+}
