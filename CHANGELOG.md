@@ -1,3 +1,14 @@
+# 1.0.0 - 2026-12-09 (hardened fork)
+Rewrite of 0.3.x in Python 3 and Django 5.2 LTS. Same look, API and data.
+Upgrade notes: docs/MIGRATING.md.
+* Server: Django, SQLite only (WAL, full-text search), plain JS front end, all files local
+* Security: hashed API keys with scopes, CSRF, CSP, login throttle, sanitised popup HTML, safe handling of hostile input
+* Fixes: 12 legacy bugs (contract/changes.json), e.g. missing datetime stored as 1970, SQL errors on `"` in the address
+* Plugins: bounded worker pool with timeouts; a plugin error no longer loses the message
+* Reader: Python, standard library only, disk spool, systemd unit
+* Docker: non-root, read-only image on GHCR (amd64, arm64); random first admin password
+* Removed: MySQL/Oracle, EAS, Teams, Twitter, Prowl, themes, Azure, Google Analytics
+
 # TBA
 * Fix PiBuilder @marshy #604
 
