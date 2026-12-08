@@ -79,7 +79,8 @@ jobs:
           curl -fsS http://127.0.0.1:8000/healthz
           curl -fsS -o /dev/null http://127.0.0.1:8000/
           docker logs smoke 2>&1 | grep -q 'created the first admin user' || { docker logs smoke; exit 1; }
-          test "$(docker top smoke -o uid,args | awk '/gunicorn/ {print $1}' | sort -u)" = "1000"
+          docker top smoke -o pid,uid,args
+          test "$(docker top smoke -o pid,uid,args | awk '/gunicorn/ {print $2}' | sort -u)" = "1000"
           if docker logs smoke 2>&1 | grep -E 'ERROR|Traceback'; then exit 1; fi
           docker rm -f smoke
 
