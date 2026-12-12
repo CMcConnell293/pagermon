@@ -77,10 +77,21 @@ On each start, if there is no active admin, the container makes one:
 
 - With `PAGERMON_ADMIN_PASSWORD` set: that password (it must pass the
   password checks). Remove the variable after the first start.
-- Without it: a random password, printed one time in the log.
+- Without it: a random password, printed one time in the log. Copy it
+  at once: the log is deleted when the container is made again (for
+  example after an image update), and the log size limit also removes
+  old lines. To set a new password later:
+  `docker compose run --rm pagermon manage changepassword <user>`.
 
 If a user with that name already exists but is not an admin, the start
 stops with an error. Set `PAGERMON_ADMIN_USER` to another name.
+
+## Logs
+
+PagerMon writes its log to standard output, and Docker keeps it.
+`compose.yaml` limits it to 5 files of 10 MB (`logging:`); the oldest
+lines are removed first. Read it with `docker compose logs pagermon`.
+An install from source logs to the systemd journal instead.
 
 ## Import a legacy PagerMon (do this before the first start)
 

@@ -9,6 +9,11 @@ services:
     container_name: pagermon
     init: true                 # reaps Shell plugin child processes (D18)
     restart: unless-stopped
+    logging:                   # PagerMon logs to stdout; Docker keeps them.
+      driver: json-file        # Limit: 5 files of 10 MB, oldest removed.
+      options:
+        max-size: "10m"
+        max-file: "5"
     ports:
       - "8000:8000"
     volumes:
