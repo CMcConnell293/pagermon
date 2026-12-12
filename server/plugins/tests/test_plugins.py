@@ -98,6 +98,32 @@ class BeforePluginTests(PluginTestCase):
         self.assertEqual(Message.objects.get(id=new_id).message,
                          'DROP call FIRE')
 
+    def test_duplicate_check_uses_text_after_regex_replace(self):
+        """D24. Multiple transmitters send one page with a new leading
+        sequence number ("58 SWRUGBY7 - 26-137577 - ...", then "59 ...").
+        A RegexReplace rule removes the number, and the duplicate check
+        must compare the changed text, so the after plugins get one copy.
+        """
+        self.enable('RegexReplace',
+                    regexReplaceMatchRegex=r'^\d+ (?=\S+ - \d{2}-\d{6} - )',
+                    regexReplaceString='')
+        self.enable('SimpleWebhook', URL=self.server.url, filterMode='2',
+                    sendMessage=True)
+        body = 'SWRUGBY7 - 26-137577 - Backyard fire'
+        new_id = self.post('58 ' + body)
+        self.assertTrue(new_id.isdigit())
+        self.assertEqual(self.post('59 ' + body), 'Ignoring duplicate')
+        self.assertEqual(Message.objects.get(id=new_id).message, body)
+        self.assertEqual(len(self.server.requests), 1)
+        # Other capcodes and pages the rule does not match are kept.
+        self.assertTrue(self.post('65 SWTAYFL7 - 26-137577 - Backyard fire',
+                                  address='7654321').isdigit())
+        for text in ('48 STN - MORTDALE', '49 STN - MORTDALE'):
+            new_id = self.post(text)
+            self.assertTrue(new_id.isdigit())
+            self.assertEqual(Message.objects.get(id=new_id).message, text)
+        self.assertEqual(len(self.server.requests), 4)
+
     def test_message_repeat_forwards_after_commit(self):
         self.enable('MessageRepeat', repeatURI=self.server.url + '/api/x',
                     repeatAPIKEY='remote-key', repeatUUID='me')

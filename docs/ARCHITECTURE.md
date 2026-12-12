@@ -30,6 +30,7 @@ rewrite. Change it when a decision changes.
 | D21 | Reader spool: `spool/` next to the reader script (`--spool-dir` to change). The systemd unit uses `/var/lib/pagermon-reader/spool`. Reader runs on the host, not in a container (owner, 2026-12-08). |
 | D22 | Dependabot (`.github/dependabot.yml`): weekly PRs for pip (minor/patch grouped; Django 5.2.x patches only, LTS) and GitHub Actions (SHA pins). The base image tag moves; the weekly rebuild takes its fixes. |
 | D23 | Install from source: `install.sh` for Debian 13 amd64/arm64 (incl. 64-bit Raspberry Pi OS; no 32-bit: no bcrypt wheel). Releases in `/opt/pagermon/releases/<time>` switched by the `current` symlink (a venv cannot move); systemd units; settings in `/etc/pagermon`. `requirements.txt` has hashes (pip-compile from `requirements.in`); the installer adds `--only-binary`. CI tests it with systemd on amd64 and arm64. |
+| D24 | The duplicate check compares the text **after** the before plugins (legacy: the raw text, before the plugins). Thus a RegexReplace rule can make copies the same, for example `^\d+ (?=\S+ - \d{2}-\d{6} - )` removes the leading transmission sequence number that multiple transmitters add ("58 SWRUGBY7 - ..." / "59 SWRUGBY7 - ..."). The stored and forwarded text is the changed text. Test: `test_duplicate_check_uses_text_after_regex_replace` (owner, 2026-12-12). |
 
 ## 2. Contracts that must not change
 
