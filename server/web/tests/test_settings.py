@@ -13,6 +13,7 @@ def base_post(**extra):
         'messages__maxLimit': '120', 'messages__defaultLimit': '20',
         'messages__iconsize': '', 'messages__duplicateFiltering': 'on',
         'messages__duplicateLimit': '10', 'messages__duplicateTime': '60',
+        'messages__duplicateScope': 'address',
     }
     data.update(extra)
     return data
@@ -79,6 +80,21 @@ class SettingsPageTests(TestCase):
                'messages__duplicateTime': '0'}))
         self.assertContains(resp, 'to use a key regex')
         self.assertEqual(settings_store.get('messages.duplicateKeyRegex'), '')
+
+    def test_duplicate_scope(self):
+        resp = self.client.post('/admin/settings', base_post(
+            **{'messages__duplicateScope': 'all'}))
+        self.assertEqual(resp['Location'], '/admin/settings')
+        self.assertEqual(settings_store.get('messages.duplicateScope'), 'all')
+        resp = self.client.post('/admin/settings', base_post(
+            **{'messages__duplicateScope': 'all',
+               'messages__duplicateLimit': '0',
+               'messages__duplicateTime': '0'}))
+        self.assertContains(resp, 'to use all capcodes')
+        resp = self.client.post('/admin/settings', base_post(
+            **{'messages__duplicateScope': 'nonsense'}))
+        self.assertEqual(resp.status_code, 200)   # refused, page shown
+        self.assertEqual(settings_store.get('messages.duplicateScope'), 'all')
 
     def test_invalid_values_save_nothing(self):
         resp = self.client.post('/admin/settings', base_post(

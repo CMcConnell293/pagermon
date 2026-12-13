@@ -1,3 +1,6 @@
+# 1.0.3 - 2026-12-13
+* New: duplicate scope (Settings, Messages). "All capcodes" stores and forwards a page once when it is sent to many capcodes; the first copy is kept (D26)
+
 # 1.0.2 - 2026-12-13
 * Install from source on Debian 13 and 64-bit Raspberry Pi OS: `install.sh` (install and upgrade, optional reader), server systemd unit, docs/SOURCE.md
 * Python packages are hash-checked everywhere (requirements.in -> requirements.txt with hashes)

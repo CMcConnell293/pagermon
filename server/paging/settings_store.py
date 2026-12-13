@@ -28,6 +28,9 @@ DEFAULTS = {
     # the stored text is not changed. Empty: exact compare (legacy).
     'messages.duplicateKeyRegex': '',
     'messages.duplicateKeyReplace': '',
+    # D26: 'address' compares with recent pages on the same capcode
+    # (legacy); 'all' compares with recent pages on all capcodes.
+    'messages.duplicateScope': 'address',
     'messages.replaceText': [
         {'match': 'firecall', 'replace': 'This is a call about fires'},
         {'match': 'alert', 'highlight': True, 'replace': ''},

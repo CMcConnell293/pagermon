@@ -12,7 +12,7 @@ not compile code). CI tests the installer on Debian 13 amd64 and arm64.
 
 ```
 sudo apt install git
-git clone -b v1.0.2 https://github.com/CMcConnell293/pagermon
+git clone -b v1.0.3 https://github.com/CMcConnell293/pagermon
 cd pagermon
 sudo ./install.sh                 # server only
 sudo ./install.sh --with-reader   # server + reader (SDR on this machine)

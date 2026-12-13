@@ -85,10 +85,21 @@ def _is_duplicate(data, settings):
     regex replace; the stored text is not changed. A bad regex, or no
     limit and no time window, falls back to the exact compare (a page is
     never dropped because of a config error).
+
+    Scope 'all' (D26) compares with recent pages on all capcodes, so one
+    page sent to many capcodes is stored once (the first copy wins). It
+    needs a limit or a time window; without one, the same capcode is used.
     """
     limit = settings['messages.duplicateLimit']
     window = settings['messages.duplicateTime']
-    candidates = Message.objects.filter(address=data['address'])
+    scope_all = settings['messages.duplicateScope'] == 'all'
+    if scope_all and not (limit or window):
+        log.warning('Duplicate scope "all" not used: duplicate limit and '
+                    'time are both 0; same capcode used')
+        scope_all = False
+    candidates = Message.objects.all()
+    if not scope_all:
+        candidates = candidates.filter(address=data['address'])
     if limit or window:
         recent = Message.objects.all()
         if window:

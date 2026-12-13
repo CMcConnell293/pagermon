@@ -48,6 +48,9 @@ FIELDS = [
     ('messages.duplicateTime', forms.IntegerField(
         label='Duplicate time limit', min_value=0, max_value=604800,
         required=False)),
+    ('messages.duplicateScope', forms.ChoiceField(
+        label='Duplicate scope',
+        choices=[('address', 'Same capcode'), ('all', 'All capcodes')])),
     # strip=False: a leading or trailing space is part of a regex.
     ('messages.duplicateKeyRegex', forms.CharField(
         label='Duplicate key regex', max_length=500, required=False,
@@ -98,6 +101,14 @@ class SettingsForm(BootstrapMixin, forms.Form):
         if top and default and default > top:
             self.add_error(field_name('messages.defaultLimit'),
                            'Must not be more than the max limit.')
+        no_window = not (
+            cleaned.get(field_name('messages.duplicateLimit')) or
+            cleaned.get(field_name('messages.duplicateTime')))
+        if cleaned.get(field_name('messages.duplicateScope')) == 'all' and \
+                no_window:
+            self.add_error(field_name('messages.duplicateScope'),
+                           'Set a duplicate message limit or time limit '
+                           'to use all capcodes.')
         pattern = cleaned.get(field_name('messages.duplicateKeyRegex'))
         if pattern:
             try:
@@ -105,8 +116,7 @@ class SettingsForm(BootstrapMixin, forms.Form):
             except re.error as err:
                 self.add_error(field_name('messages.duplicateKeyRegex'),
                                'Bad regex: %s' % err)
-            if not (cleaned.get(field_name('messages.duplicateLimit')) or
-                    cleaned.get(field_name('messages.duplicateTime'))):
+            if no_window:
                 self.add_error(field_name('messages.duplicateKeyRegex'),
                                'Set a duplicate message limit or time limit '
                                'to use a key regex.')

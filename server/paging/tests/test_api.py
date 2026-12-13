@@ -314,6 +314,93 @@ class DuplicateKeyTests(DuplicateTests):
                             .isdigit())
 
 
+class DuplicateScopeTests(DuplicateTests):
+    # D26. Runs the DuplicateTests cases again with scope 'all': they use
+    # one capcode (or test the other capcode only with scope 'address').
+
+    BODY = (' - 26-137719 - Grass - FIRECALL - MID WESTERN HWY,PAYNES RD,'
+            'NORTH YALGOGRIN,BLAND (NSW),2671 - [146.82849,-33.84464]')
+
+    def set_scope(self, scope='all'):
+        settings_store.set_value('messages.duplicateScope', scope)
+
+    def test_time_window(self):
+        # Overrides the inherited case: with scope 'all' the page on
+        # capcode 2 is a duplicate. Scope 'address' is tested there.
+        self.set_rules(0, 60)
+        self.set_scope()
+        self.assertTrue(self.post('m', 1000).isdigit())
+        self.assertEqual(self.post('m', 1059, address='2'),
+                         'Ignoring duplicate')
+        self.assertTrue(self.post('m', 1061, address='2').isdigit())
+
+    def test_one_page_per_vehicle_code(self):
+        self.set_rules(50, 60)
+        self.set_scope()
+        settings_store.set_value('messages.duplicateKeyRegex', r'^\d+ ')
+        pages = [('0190488', 'BTMILDI1'), ('0190480', 'BTMILDI1'),
+                 ('0190888', 'BTMILDI1'), ('0190704', 'BTWEETH1A'),
+                 ('0190848', 'BTWEETH1A'), ('0190696', 'BTWEETH1A')]
+        results = [self.post(code + self.BODY, 1000 + n, address)
+                   for n, (address, code) in enumerate(pages)]
+        kept = [r for r in results if r.isdigit()]
+        self.assertEqual(len(kept), 2, results)
+        stored = list(Message.objects.order_by('id').values_list(
+            'address', 'message'))
+        # The first copy of each vehicle code wins, with its capcode.
+        self.assertEqual(stored, [('0190488', 'BTMILDI1' + self.BODY),
+                                  ('0190704', 'BTWEETH1A' + self.BODY)])
+
+    def test_transmitter_copies_on_other_capcodes(self):
+        self.set_rules(50, 60)
+        self.set_scope()
+        settings_store.set_value('messages.duplicateKeyRegex', r'^\d+ ')
+        self.assertTrue(self.post('58 NRMALLA1 - 26-137620 - Grass',
+                                  1000, '0800584').isdigit())
+        self.assertEqual(self.post('59 NRMALLA1 - 26-137620 - Grass',
+                                   1001, '1100904'), 'Ignoring duplicate')
+        # Another vehicle code for the same incident is a new page.
+        self.assertTrue(self.post('60 NRMIDCR - 26-137620 - Grass',
+                                  1002, '1100904').isdigit())
+
+    def test_exact_compare_on_all_capcodes(self):
+        self.set_rules(50, 60)
+        self.set_scope()
+        self.assertTrue(self.post('BTDO' + self.BODY, 1000, '1230760')
+                        .isdigit())
+        self.assertEqual(self.post('BTDO' + self.BODY, 1001, '0190664'),
+                         'Ignoring duplicate')
+
+    def test_same_capcode_scope_unchanged(self):
+        self.set_rules(50, 60)
+        self.set_scope('address')
+        self.assertTrue(self.post('BTDO' + self.BODY, 1000, '1').isdigit())
+        self.assertTrue(self.post('BTDO' + self.BODY, 1001, '2').isdigit())
+
+    def test_no_window_uses_same_capcode(self):
+        self.set_rules(0, 0)
+        self.set_scope()
+        with self.assertLogs('paging.ingest', 'WARNING'):
+            self.assertTrue(self.post('m', 1, '1').isdigit())
+        with self.assertLogs('paging.ingest', 'WARNING'):
+            self.assertTrue(self.post('m', 2, '2').isdigit())
+        with self.assertLogs('paging.ingest', 'WARNING'):
+            self.assertEqual(self.post('m', 3, '2'), 'Ignoring duplicate')
+
+    def test_no_window_means_any_earlier_message(self):
+        # Inherited case with scope 'all': warns, then same capcode.
+        self.set_rules(0, 0)
+        self.set_scope()
+        with self.assertLogs('paging.ingest', 'WARNING'):
+            self.post('m', 1)
+        with self.assertLogs('paging.ingest', 'WARNING'):
+            self.assertEqual(self.post('m', 10 ** 9), 'Ignoring duplicate')
+
+    def setUp(self):
+        super().setUp()
+        self.set_scope()
+
+
 class ReadTests(ApiTestCase):
 
     def setUp(self):

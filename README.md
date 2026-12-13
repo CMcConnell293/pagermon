@@ -58,7 +58,7 @@ docker compose run --rm pagermon manage create_apikey rx1  # Docker
 On Debian 13 (amd64, arm64) or 64-bit Raspberry Pi OS, with systemd:
 
 ```
-git clone -b v1.0.2 https://github.com/CMcConnell293/pagermon
+git clone -b v1.0.3 https://github.com/CMcConnell293/pagermon
 cd pagermon
 sudo ./install.sh                 # add --with-reader for the SDR reader
 ```
