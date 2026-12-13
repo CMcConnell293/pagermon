@@ -53,6 +53,33 @@ class SettingsPageTests(TestCase):
         self.assertEqual(settings_store.get('global.frontPopupContent'),
                          '<p>Hi</p>')
 
+    def test_duplicate_key_saved_with_spaces(self):
+        pattern = r'^\d+ '
+        resp = self.client.post('/admin/settings', base_post(
+            **{'messages__duplicateKeyRegex': pattern,
+               'messages__duplicateKeyReplace': '$1'}))
+        self.assertEqual(resp['Location'], '/admin/settings')
+        self.assertEqual(settings_store.get('messages.duplicateKeyRegex'),
+                         pattern)
+        self.assertEqual(settings_store.get('messages.duplicateKeyReplace'),
+                         '$1')
+
+    def test_duplicate_key_bad_regex_saves_nothing(self):
+        resp = self.client.post('/admin/settings', base_post(
+            **{'messages__duplicateKeyRegex': '([A-Z',
+               'messages__pdwMode': 'on'}))
+        self.assertContains(resp, 'Bad regex')
+        self.assertEqual(settings_store.get('messages.duplicateKeyRegex'), '')
+        self.assertIs(settings_store.get('messages.pdwMode'), False)
+
+    def test_duplicate_key_needs_a_window(self):
+        resp = self.client.post('/admin/settings', base_post(
+            **{'messages__duplicateKeyRegex': r'^\d+ ',
+               'messages__duplicateLimit': '0',
+               'messages__duplicateTime': '0'}))
+        self.assertContains(resp, 'to use a key regex')
+        self.assertEqual(settings_store.get('messages.duplicateKeyRegex'), '')
+
     def test_invalid_values_save_nothing(self):
         resp = self.client.post('/admin/settings', base_post(
             **{'messages__defaultLimit': '500', 'messages__maxLimit': '100',

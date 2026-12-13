@@ -11,6 +11,7 @@ Steps:
 """
 
 import logging
+import re
 import time
 
 from django.db import transaction
@@ -18,6 +19,7 @@ from django.db import transaction
 from paging import queries, settings_store
 from paging.models import Capcode, Message
 from plugins import runner
+from plugins.jsregex import replace_first
 
 log = logging.getLogger(__name__)
 
@@ -77,11 +79,16 @@ def validate(payload, now=None):
 
 
 def _is_duplicate(data, settings):
-    """Legacy DB duplicate rules (legacy/server/routes/api.js)."""
+    """Legacy DB duplicate rules (legacy/server/routes/api.js).
+
+    With a duplicate key regex (D25), the texts are compared after the
+    regex replace; the stored text is not changed. A bad regex, or no
+    limit and no time window, falls back to the exact compare (a page is
+    never dropped because of a config error).
+    """
     limit = settings['messages.duplicateLimit']
     window = settings['messages.duplicateTime']
-    candidates = Message.objects.filter(message=data['message'],
-                                        address=data['address'])
+    candidates = Message.objects.filter(address=data['address'])
     if limit or window:
         recent = Message.objects.all()
         if window:
@@ -90,7 +97,22 @@ def _is_duplicate(data, settings):
         if limit:
             recent = recent[:limit]
         candidates = candidates.filter(id__in=recent)
-    return candidates.exists()
+    pattern = settings['messages.duplicateKeyRegex']
+    if pattern:
+        if not (limit or window):
+            log.warning('Duplicate key regex not used: duplicate limit and '
+                        'time are both 0; exact compare used')
+        else:
+            replacement = settings['messages.duplicateKeyReplace']
+            try:
+                key = replace_first(pattern, replacement, data['message'])
+                return any(
+                    replace_first(pattern, replacement, text) == key
+                    for text in candidates.values_list('message', flat=True))
+            except re.error as err:
+                log.error('Duplicate key regex %r is bad (%s); exact compare '
+                          'used', pattern, err)
+    return candidates.filter(message=data['message']).exists()
 
 
 def ingest(payload):

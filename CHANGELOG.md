@@ -4,6 +4,8 @@
 * Reader: frequency and radio options from /etc/pagermon-reader/reader.env (defaults unchanged)
 * CI: install test on Debian 13 with systemd (amd64, arm64)
 * Docker: compose.yaml limits the container log (5 files of 10 MB). Before, the log had no size limit.
+* Duplicate check compares the text after the before plugins (D24), so a RegexReplace rule can make copies from multiple transmitters the same
+* New: duplicate key regex (Settings, Messages). The duplicate check compares the texts after this regex replace, but the stored and forwarded text is not changed (D25)
 
 # 1.0.1 - 2026-12-09
 * Fix: Docker container failed on every start after the first ("find: '/data': Permission denied"). The entry point now fixes /data ownership only when /data is not owned by uid 1000. CI smoke test now restarts the container.

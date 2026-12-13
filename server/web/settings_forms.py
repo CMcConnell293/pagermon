@@ -12,6 +12,7 @@ from django import forms
 from accounts.forms import BootstrapMixin
 from paging import settings_store
 from plugins import runner
+from plugins.jsregex import compile_js
 from web.admin_forms import COLOUR_RE, ICON_RE
 from web.sanitize import clean_html
 
@@ -47,6 +48,13 @@ FIELDS = [
     ('messages.duplicateTime', forms.IntegerField(
         label='Duplicate time limit', min_value=0, max_value=604800,
         required=False)),
+    # strip=False: a leading or trailing space is part of a regex.
+    ('messages.duplicateKeyRegex', forms.CharField(
+        label='Duplicate key regex', max_length=500, required=False,
+        strip=False)),
+    ('messages.duplicateKeyReplace', forms.CharField(
+        label='Duplicate key replace', max_length=500, required=False,
+        strip=False)),
     ('messages.pdwMode', forms.BooleanField(
         label='PDW mode', required=False)),
     ('messages.adminShow', forms.BooleanField(
@@ -90,6 +98,18 @@ class SettingsForm(BootstrapMixin, forms.Form):
         if top and default and default > top:
             self.add_error(field_name('messages.defaultLimit'),
                            'Must not be more than the max limit.')
+        pattern = cleaned.get(field_name('messages.duplicateKeyRegex'))
+        if pattern:
+            try:
+                compile_js(pattern)
+            except re.error as err:
+                self.add_error(field_name('messages.duplicateKeyRegex'),
+                               'Bad regex: %s' % err)
+            if not (cleaned.get(field_name('messages.duplicateLimit')) or
+                    cleaned.get(field_name('messages.duplicateTime'))):
+                self.add_error(field_name('messages.duplicateKeyRegex'),
+                               'Set a duplicate message limit or time limit '
+                               'to use a key regex.')
         return cleaned
 
     def values(self):
@@ -116,6 +136,8 @@ def _field_kwargs(field):
             kwargs[attr] = getattr(field, attr)
     if isinstance(field, forms.ChoiceField):
         kwargs['choices'] = field.choices
+    if isinstance(field, forms.CharField):
+        kwargs['strip'] = field.strip
     return kwargs
 
 

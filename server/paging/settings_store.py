@@ -24,6 +24,10 @@ DEFAULTS = {
     'messages.duplicateFiltering': True,
     'messages.duplicateLimit': 10,
     'messages.duplicateTime': 60,
+    # D25: compare duplicates after this JS regex replace (first match);
+    # the stored text is not changed. Empty: exact compare (legacy).
+    'messages.duplicateKeyRegex': '',
+    'messages.duplicateKeyReplace': '',
     'messages.replaceText': [
         {'match': 'firecall', 'replace': 'This is a call about fires'},
         {'match': 'alert', 'highlight': True, 'replace': ''},

@@ -207,6 +207,113 @@ class DuplicateTests(ApiTestCase):
         self.assertTrue(self.post('m', 1000).isdigit())
 
 
+# D25: sequence number (optional) and brigade/appliance code removed.
+KEY_REGEX = (r'^(?:\d+ )?(?:[A-Z][A-Z0-9]* - (?=\d{2}-\d{6,7} - )|'
+             r'(\d{2}-\d{6,7} )[A-Z][A-Z0-9]* (?=Stop Message))')
+
+
+class DuplicateKeyTests(DuplicateTests):
+    # Runs the DuplicateTests cases again with a key regex set: texts the
+    # regex does not match must behave as before.
+
+    def setUp(self):
+        super().setUp()
+        self.set_key()
+
+    def set_key(self, pattern=KEY_REGEX, replacement='$1'):
+        settings_store.set_value('messages.duplicateKeyRegex', pattern)
+        settings_store.set_value('messages.duplicateKeyReplace', replacement)
+
+    def stored(self):
+        return list(Message.objects.order_by('id').values_list(
+            'address', 'message'))
+
+    def assert_one_copy(self, texts, address='1'):
+        first = self.post(texts[0], 1000, address)
+        self.assertTrue(first.isdigit(), first)
+        for n, text in enumerate(texts[1:], 1):
+            self.assertEqual(self.post(text, 1000 + n, address),
+                             'Ignoring duplicate', text)
+        # The first copy is stored with its full text.
+        self.assertEqual(Message.objects.get(id=first).message, texts[0])
+
+    def test_appliance_codes_without_sequence_number(self):
+        self.set_rules(50, 60)
+        self.set_key()
+        body = ' - 26-137708 - MVA persons trapped - MVA - CHURCH ST'
+        self.assert_one_copy(['SHAPPINP' + body, 'SHAPPIN1' + body,
+                              'SHAPPIN' + body], address='1440032')
+        # Same incident on another capcode is a different page.
+        self.assertTrue(self.post('SHDO' + body, 1003, '1440240').isdigit())
+        self.assertEqual(len(self.stored()), 2)
+
+    def test_vehicle_numbers(self):
+        self.set_rules(50, 60)
+        self.set_key()
+        self.assert_one_copy(['VRBRUNS26%d - 26-137707 - VRA - OTHER RESCUE'
+                              % n for n in (2, 1, 4, 5, 3)], '1888040')
+
+    def test_sequence_numbers_and_decode_error(self):
+        self.set_rules(50, 60)
+        self.set_key()
+        self.assert_one_copy(['58 SWRUGBY7 - 26-137577 - Backyard fire',
+                              '59 SWRUGBY - 26-137577 - Backyard fire',
+                              'SWRUGBY7 - 26-137577 - Backyard fire'])
+
+    def test_stop_message(self):
+        self.set_rules(50, 60)
+        self.set_key()
+        self.assert_one_copy(
+            ['60 26-137577 SWRUGBY7 Stop Message // Backyard fire',
+             '61 26-137577 SWRUGBY Stop Message // Backyard fire',
+             '26-137577 SWRUGBY7 Stop Message // Backyard fire'])
+        # A stop message is not a duplicate of the turnout.
+        self.assertTrue(self.post('SWRUGBY7 - 26-137577 - Backyard fire',
+                                  1010).isdigit())
+
+    def test_other_text_is_compared_exactly(self):
+        self.set_rules(50, 60)
+        self.set_key()
+        for text in ('48 STN - MORTDALE', '49 STN - MORTDALE',
+                     'WOODBURN DAILY TEST 13:00'):
+            self.assertTrue(self.post(text, 1000).isdigit(), text)
+        self.assertEqual(self.post('WOODBURN DAILY TEST 13:00', 1001),
+                         'Ignoring duplicate')
+        # A different incident is not a duplicate.
+        self.post('SHAPPIN - 26-137708 - MVA', 1002)
+        self.assertTrue(self.post('SHAPPIN - 26-137709 - MVA', 1003)
+                        .isdigit())
+
+    def test_key_respects_windows(self):
+        self.set_rules(0, 60)
+        self.set_key()
+        self.post('58 SWRUGBY7 - 26-137577 - Fire', 1000)
+        self.assertEqual(self.post('59 SWRUGBY - 26-137577 - Fire', 1059),
+                         'Ignoring duplicate')
+        self.assertTrue(self.post('60 SWRUGBY - 26-137577 - Fire', 1061)
+                        .isdigit())
+
+    def test_bad_regex_uses_exact_compare(self):
+        self.set_rules(50, 60)
+        self.set_key('([A-Z')
+        with self.assertLogs('paging.ingest', 'ERROR'):
+            self.assertTrue(self.post('SHAPPIN1 - 26-1 - x', 1000).isdigit())
+        with self.assertLogs('paging.ingest', 'ERROR'):
+            self.assertTrue(self.post('SHAPPIN - 26-1 - x', 1001).isdigit())
+        with self.assertLogs('paging.ingest', 'ERROR'):
+            self.assertEqual(self.post('SHAPPIN - 26-1 - x', 1002),
+                             'Ignoring duplicate')
+
+    def test_no_window_uses_exact_compare(self):
+        self.set_rules(0, 0)
+        self.set_key()
+        with self.assertLogs('paging.ingest', 'WARNING'):
+            self.post('SHAPPIN1 - 26-137708 - MVA', 1000)
+        with self.assertLogs('paging.ingest', 'WARNING'):
+            self.assertTrue(self.post('SHAPPIN - 26-137708 - MVA', 1001)
+                            .isdigit())
+
+
 class ReadTests(ApiTestCase):
 
     def setUp(self):
