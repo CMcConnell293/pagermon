@@ -1,4 +1,4 @@
-# Unreleased
+# 1.0.4 - 2026-12-20
 * New: copies of after plugins (Settings, Plugins, **+**). For example two Telegram bots, or two SMTP servers. Each copy has its own settings and its own alias settings (docs/PLUGINS.md)
 * Legacy import: warns about plugin keys that this version does not know (for example a hand-made `Telegram2` plugin). Before, they were imported with no warning and did not run
 
