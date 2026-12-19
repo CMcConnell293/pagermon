@@ -266,8 +266,9 @@
   }
 
   // Plugin options show only when the plugin is enabled for this alias.
-  all('[data-pm-plugin]').forEach(function (section) {
-    var enable = section.querySelector('input[type=checkbox]');
+  function bindPluginSection(section) {
+    var enable = section.querySelector('[data-pm-plugin-enable]') ||
+      section.querySelector('input[type=checkbox]');
     function sync() {
       all('[data-pm-plugin-option]', section).forEach(function (row) {
         row.classList.toggle('hidden', !enable.checked);
@@ -277,5 +278,61 @@
       enable.addEventListener('change', sync);
       sync();
     }
+  }
+  all('[data-pm-plugin]').forEach(bindPluginSection);
+
+  // Plugin copies (settings page). '+' clones the copy template of the
+  // plugin. A new copy is posted as '<Name>-new<n>'; the server gives
+  // it its number, so numbers here only keep the new copies apart.
+  var newCopies = 0;
+  document.addEventListener('click', function (event) {
+    var add = event.target.closest('[data-pm-add-copy]');
+    if (add) {
+      var name = add.getAttribute('data-pm-add-copy');
+      var template = document.getElementById('pm-copy-template-' + name);
+      if (!template) { return; }
+      newCopies += 1;
+      var card = template.content.firstElementChild.cloneNode(true);
+      all('[name], [id], [for]', card).forEach(function (el) {
+        ['name', 'id', 'for'].forEach(function (attr) {
+          if (el.hasAttribute(attr)) {
+            el.setAttribute(attr,
+              el.getAttribute(attr).replace('__N__', String(newCopies)));
+          }
+        });
+      });
+      var cards = all('[data-pm-plugin]').filter(function (el) {
+        return el.getAttribute('data-pm-plugin') === name;
+      });
+      var last = cards[cards.length - 1];
+      last.parentNode.insertBefore(card, last.nextSibling);
+      bindPluginSection(card);
+      var label = card.querySelector('input[type=text]');
+      if (label) { label.focus(); }
+      return;
+    }
+    var remove = event.target.closest('[data-pm-remove-copy]');
+    if (remove) {
+      var section = remove.closest('[data-pm-plugin]');
+      section.parentNode.removeChild(section);
+    }
   });
+
+  // Ask before a save that deletes plugin copies.
+  var settingsForm = document.getElementById('pm-settings-form');
+  if (settingsForm) {
+    settingsForm.addEventListener('change', function (event) {
+      if (!event.target.matches('[data-pm-delete-copy]')) { return; }
+      var count = all('[data-pm-delete-copy]:checked', settingsForm).length;
+      if (count) {
+        settingsForm.setAttribute('data-pm-confirm', count === 1 ?
+          'Delete 1 plugin copy and its settings on all aliases? ' +
+          'This cannot be undone.' :
+          'Delete ' + count + ' plugin copies and their settings on all ' +
+          'aliases? This cannot be undone.');
+      } else {
+        settingsForm.removeAttribute('data-pm-confirm');
+      }
+    });
+  }
 }());

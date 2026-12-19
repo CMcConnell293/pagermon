@@ -19,6 +19,7 @@ from accounts.models import ApiKey, User, hash_key
 from paging import settings_store
 from paging.models import Capcode, Message
 from plugins.runner import REMOVED as REMOVED_PLUGINS
+from plugins.runner import is_known_key as known_plugin
 
 log = logging.getLogger(__name__)
 
@@ -119,6 +120,10 @@ def parse_pluginconf(value, report, capcode_id):
     for name in REMOVED_PLUGINS:
         if conf.pop(name, None) is not None:
             report.count('capcodes.removed_plugin_conf')
+    for name in conf:
+        if not known_plugin(name):
+            # Kept, as other unknown keys; it does not run (see import_config).
+            report.count('capcodes.unknown_plugin_conf')
     return conf
 
 
@@ -250,6 +255,15 @@ def import_config(config, report):
                 if value.pop(name, None) is not None:
                     report.warn('plugin %s is not in this version; its '
                                 'settings were not imported' % name)
+            for name in sorted(value):
+                if not known_plugin(name):
+                    # e.g. a hand-made copy of a legacy plugin file
+                    # (Telegram2.js). Imported, but nothing runs it.
+                    report.warn('plugin %s is not known to this version; '
+                                'its settings were imported but it will not '
+                                'run. To run it, add a copy of the plugin in '
+                                'Settings and enter its settings again'
+                                % name)
         try:
             settings_store.set_value(dotted, _coerce(value, default))
             report.count('settings')

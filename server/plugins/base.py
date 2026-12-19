@@ -9,9 +9,10 @@ Scopes:
           stored. It may change ctx.data, set ctx.ignore, set
           ctx.alias_id, or add work for after commit (ctx.on_store).
           It must not do network I/O.
-  after   run(row, config): runs on the worker pool after the message is
-          committed. `row` is a snapshot dict, so a plugin never touches
-          the database.
+  after   run(row, config, key=None): runs on the worker pool after the
+          message is committed. `row` is a snapshot dict, so a plugin
+          never touches the database. `key` is the instance key of a copy
+          ('Telegram#2'); the per-alias settings are under that key.
 """
 
 import logging

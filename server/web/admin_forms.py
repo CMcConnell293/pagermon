@@ -18,8 +18,10 @@ COLOUR_RE = re.compile(r'^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|[a-zA-Z]{3,20})$')
 ICON_RE = re.compile(r'^[a-z0-9-]{1,50}$')
 
 
-def plugin_field_name(plugin, item):
-    return 'plugin__%s__%s' % (plugin, item)
+def plugin_field_name(key, item):
+    """'Telegram#2' -> 'plugin__Telegram-2__chat' ('#' is not safe in
+    HTML ids). The same names as web.settings_forms.plugin_field."""
+    return 'plugin__%s__%s' % (key.replace(runner.COPY_SEP, '-'), item)
 
 
 class AliasForm(BootstrapMixin, forms.ModelForm):
@@ -48,18 +50,21 @@ class AliasForm(BootstrapMixin, forms.ModelForm):
         # An import must not reset the per-alias plugin settings.
         enabled = {} if for_import else settings_store.get('plugins')
         current = (self.instance.pluginconf or {}) if self.instance else {}
-        for plugin in runner.BEFORE + runner.AFTER:
-            conf = enabled.get(plugin.name)
-            if not plugin.alias_config or not isinstance(conf, dict) or \
-                    not conf.get('enable'):
+        # Only after plugins have alias settings; one section for each
+        # enabled instance (the plugin and its copies).
+        for plugin, key, conf in runner.after_instances(enabled):
+            if not plugin.alias_config or not conf.get('enable'):
                 continue
-            values = current.get(plugin.name) or {}
+            values = current.get(key) or {}
+            if not isinstance(values, dict):
+                values = {}
             names = []
             for item in plugin.alias_config:
-                name = plugin_field_name(plugin.name, item['name'])
+                name = plugin_field_name(key, item['name'])
                 self.fields[name] = self._plugin_field(item, values)
                 names.append(name)
-            self.plugin_sections.append((plugin, names))
+            self.plugin_sections.append(
+                (plugin, key, runner.copy_title(key, conf), names))
         self.style_fields()
         for name in self.fields:
             if isinstance(self.fields[name].widget, forms.CheckboxInput):
@@ -119,17 +124,18 @@ class AliasForm(BootstrapMixin, forms.ModelForm):
     def save(self, commit=True):
         capcode = super().save(commit=False)
         conf = dict(capcode.pluginconf or {})
-        for plugin, names in self.plugin_sections:
-            values = dict(conf.get(plugin.name) or {})
+        for plugin, key, _title, _names in self.plugin_sections:
+            values = conf.get(key)
+            values = dict(values) if isinstance(values, dict) else {}
             for item in plugin.alias_config:
                 value = self.cleaned_data.get(
-                    plugin_field_name(plugin.name, item['name']))
+                    plugin_field_name(key, item['name']))
                 if item.get('type') == 'select':
                     options = {o['value']: o for o in item['options']}
                     value = dict(options[value]) if value in options \
                         else None
                 values[item['name']] = value
-            conf[plugin.name] = values
+            conf[key] = values
         capcode.pluginconf = conf
         if commit:
             capcode.save()

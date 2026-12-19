@@ -3,6 +3,7 @@ import re
 from django.test import Client, TestCase
 
 from accounts.models import ApiKey, User
+from paging.models import Capcode
 from paging import settings_store
 
 
@@ -171,3 +172,120 @@ class SettingsPageTests(TestCase):
         resp = self.client.post('/admin/settings/preview', {
             'html': '<b>x</b><img src=x onerror=y>'})
         self.assertEqual(resp.json(), {'html': '<b>x</b>'})
+
+
+class PluginCopyTests(TestCase):
+
+    def setUp(self):
+        self.admin = User(username='admin1', email='a@example.com',
+                          role='admin')
+        self.admin.set_password('a-long-test-password')
+        self.admin.save()
+        self.client = Client()
+        self.client.force_login(self.admin)
+
+    def save(self, **fields):
+        return self.client.post('/admin/settings', base_post(**fields))
+
+    def gotify_copy(self, token, **extra):
+        fields = {'plugin__%s__present' % token: '1',
+                  'plugin__%s__enable' % token: 'on',
+                  'plugin__%s__URL' % token: 'gotify.example.org',
+                  'plugin__%s__APIKey' % token: 'k'}
+        fields.update(extra)
+        return fields
+
+    def test_page_has_add_buttons_and_templates(self):
+        page = self.client.get('/admin/settings').content.decode()
+        self.assertIn('data-pm-add-copy="Telegram"', page)
+        self.assertIn('id="pm-copy-template-Telegram"', page)
+        self.assertIn('name="plugin__Telegram-new__N____present"', page)
+        # Before plugins cannot be copied.
+        self.assertNotIn('data-pm-add-copy="Filter"', page)
+        self.assertNotIn('pm-copy-template-MessageRepeat', page)
+
+    def test_add_copies_get_numbers_from_the_server(self):
+        resp = self.save(**self.gotify_copy(
+            'Gotify-new7', **{'plugin__Gotify-new7__label': '  VIC  feed '}))
+        self.assertEqual(resp['Location'], '/admin/settings')
+        plugins = settings_store.get('plugins')
+        self.assertEqual(plugins['Gotify#2']['URL'], 'gotify.example.org')
+        self.assertEqual(plugins['Gotify#2']['_label'], 'VIC feed')
+        self.assertIs(plugins['Gotify#2']['enable'], True)
+        self.assertEqual(settings_store.get('plugins.nextCopy'),
+                         {'Gotify': 3})
+        # Two more in one save; the saved copy is posted as it is now.
+        fields = self.gotify_copy('Gotify-2')
+        fields.update(self.gotify_copy('Gotify-new1'))
+        fields.update(self.gotify_copy('Gotify-new2'))
+        self.save(**fields)
+        plugins = settings_store.get('plugins')
+        self.assertEqual(sorted(k for k in plugins if k.startswith('Gotify')),
+                         ['Gotify', 'Gotify#2', 'Gotify#3', 'Gotify#4'])
+        # The label was not posted for #2 this time: it is cleared.
+        self.assertNotIn('_label', plugins['Gotify#2'])
+        page = self.client.get('/admin/settings').content.decode()
+        self.assertIn('Gotify #3', page)
+        self.assertIn('name="plugin__Gotify-3__URL"', page)
+
+    def test_browser_cannot_choose_a_copy_number(self):
+        self.save(**self.gotify_copy('Gotify-5'))
+        self.assertNotIn('Gotify#5', settings_store.get('plugins'))
+
+    def test_before_plugins_and_unknown_names_are_not_copied(self):
+        self.save(**{'plugin__Filter-new1__present': '1',
+                     'plugin__Filter-new1__enable': 'on',
+                     'plugin__Bogus-new1__present': '1'})
+        self.assertEqual([k for k in settings_store.get('plugins')
+                          if '#' in k], [])
+
+    def test_required_fields_of_a_copy(self):
+        resp = self.save(**{'plugin__Gotify-new1__present': '1',
+                            'plugin__Gotify-new1__enable': 'on',
+                            'plugin__Gotify-new1__label': 'VIC'})
+        self.assertContains(resp, 'Gotify #2 - VIC: Gotify URL is required.')
+        self.assertNotIn('Gotify#2', settings_store.get('plugins'))
+        self.assertEqual(settings_store.get('plugins.nextCopy'), {})
+
+    def test_copy_password_is_kept_and_not_shown(self):
+        settings_store.set_value('plugins', {
+            'SMTP#2': {'enable': False, 'password': 'copy-secret'}})
+        page = self.client.get('/admin/settings').content.decode()
+        self.assertNotIn('copy-secret', page)
+        self.save(**{'plugin__SMTP-2__present': '1',
+                     'plugin__SMTP-2__password': ''})
+        self.assertEqual(settings_store.get('plugins')['SMTP#2']['password'],
+                         'copy-secret')
+
+    def test_delete_removes_alias_settings_and_number_is_not_used_again(self):
+        settings_store.set_value('plugins', {
+            'Gotify': {'enable': True, 'URL': 'a', 'APIKey': 'k'},
+            'Gotify#2': {'enable': True, 'URL': 'b', 'APIKey': 'k'}})
+        settings_store.set_value('plugins.nextCopy', {'Gotify': 3})
+        one = Capcode.objects.create(address='1', alias='a', pluginconf={
+            'Gotify': {'enable': True}, 'Gotify#2': {'enable': True}})
+        two = Capcode.objects.create(address='2', alias='b', pluginconf={
+            'Pushover': {'enable': True}})
+        resp = self.save(**{'plugin__Gotify__enable': 'on',
+                            'plugin__Gotify__URL': 'a',
+                            'plugin__Gotify__APIKey': 'k',
+                            'plugin__Gotify-2__present': '1',
+                            'plugin__Gotify-2__delete': 'on'})
+        self.assertEqual(resp['Location'], '/admin/settings')
+        self.assertNotIn('Gotify#2', settings_store.get('plugins'))
+        one.refresh_from_db()
+        two.refresh_from_db()
+        self.assertEqual(one.pluginconf, {'Gotify': {'enable': True}})
+        self.assertEqual(two.pluginconf, {'Pushover': {'enable': True}})
+        self.save(**self.gotify_copy('Gotify-new1'))
+        plugins = settings_store.get('plugins')
+        self.assertIn('Gotify#3', plugins)
+        self.assertNotIn('Gotify#2', plugins)
+
+    def test_copy_limit(self):
+        from plugins import runner
+        settings_store.set_value('plugins', {
+            'Gotify#%d' % n: {'enable': False}
+            for n in range(2, 2 + runner.MAX_COPIES)})
+        resp = self.save(**self.gotify_copy('Gotify-new1'))
+        self.assertContains(resp, 'at most %d copies' % runner.MAX_COPIES)

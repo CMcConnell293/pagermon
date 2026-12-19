@@ -272,30 +272,61 @@ def user_password(request, user_id):
 
 # -- settings -----------------------------------------------------------------
 
+def _plugin_row(plugin, key, conf, token=None):
+    """One plugin card on the settings page. token: the field name part
+    of a new (unsaved) copy; default: from the key."""
+    token = token or settings_forms.field_token(key)
+    is_copy = key != plugin.name
+
+    def field(item):
+        return 'plugin__%s__%s' % (token, item)
+    items = []
+    for item in plugin.config:
+        value = conf.get(item['name'])
+        if item.get('type') == 'select' and isinstance(value, dict):
+            value = value.get('value')
+        items.append({
+            'item': item,
+            'name': field(item['name']),
+            'value': '' if item.get('type') == 'password' else value,
+            'has_value': bool(value),
+        })
+    is_new = token != settings_forms.field_token(key)
+    if is_new:
+        title = '%s (new copy)' % plugin.name
+    else:
+        title = runner.copy_title(key, conf) if is_copy else plugin.name
+    return {'plugin': plugin, 'key': key, 'token': token, 'title': title,
+            'is_copy': is_copy, 'is_new': is_new,
+            'can_copy': not is_copy and plugin.name in runner.AFTER_NAMES,
+            'label': conf.get(runner.COPY_LABEL) or '',
+            'label_name': field('label'), 'present_name': field('present'),
+            'delete_name': field('delete'),
+            'enabled': bool(conf.get('enable')),
+            'enable_name': field('enable'),
+            'items': items}
+
+
 def _settings_page(request, form, new_key=None, errors=()):
     values = settings_store.get_all()
     plugin_rows = []
+    copy_templates = []
     confs = values['plugins']
+    copies = {}
+    for plugin, key, conf in runner.after_instances(confs):
+        if key != plugin.name:
+            copies.setdefault(plugin.name, []).append((key, conf))
     for plugin in runner.BEFORE + runner.AFTER:
         conf = confs.get(plugin.name) if isinstance(
             confs.get(plugin.name), dict) else {}
-        items = []
-        for item in plugin.config:
-            value = conf.get(item['name'])
-            if item.get('type') == 'select' and isinstance(value, dict):
-                value = value.get('value')
-            items.append({
-                'item': item,
-                'name': settings_forms.plugin_field(plugin.name,
-                                                    item['name']),
-                'value': '' if item.get('type') == 'password' else value,
-                'has_value': bool(value),
-            })
-        plugin_rows.append({'plugin': plugin,
-                            'enabled': bool(conf.get('enable')),
-                            'enable_name': settings_forms.plugin_field(
-                                plugin.name, 'enable'),
-                            'items': items})
+        plugin_rows.append(_plugin_row(plugin, plugin.name, conf))
+        for key, copy_conf in copies.get(plugin.name, ()):
+            plugin_rows.append(_plugin_row(plugin, key, copy_conf))
+        if plugin.name in runner.AFTER_NAMES:
+            # '+' clones this; admin.js replaces __N__ with a number.
+            copy_templates.append(_plugin_row(
+                plugin, runner.copy_key(plugin.name, 2), {},
+                token='%s-new__N__' % plugin.name))
     modes = {True: 'highlight', 'true': 'highlight', 'replace': 'replace'}
     replace_rows = [dict(r, mode=modes.get(r.get('highlight'), ''))
                     for r in values['messages.replaceText']
@@ -303,8 +334,26 @@ def _settings_page(request, form, new_key=None, errors=()):
     return _render(request, 'web/admin/settings.html', 'Admin', form=form,
                    replace_rows=replace_rows,
                    templates=values['aliases.templates'],
-                   plugin_rows=plugin_rows, keys=ApiKey.objects.order_by(
+                   plugin_rows=plugin_rows, copy_templates=copy_templates,
+                   keys=ApiKey.objects.order_by(
                        'name', 'id'), new_key=new_key, errors=errors)
+
+
+def _drop_alias_plugin_conf(keys):
+    """Remove the per-alias settings of deleted plugin copies. Returns
+    the number of aliases changed. Call in the settings transaction."""
+    changed = 0
+    if not keys:
+        return changed
+    for capcode in Capcode.objects.only('id', 'pluginconf').iterator():
+        conf = capcode.pluginconf
+        if not isinstance(conf, dict) or not any(k in conf for k in keys):
+            continue
+        for key in keys:
+            conf.pop(key, None)
+        Capcode.objects.filter(pk=capcode.pk).update(pluginconf=conf)
+        changed += 1
+    return changed
 
 
 @admin_required
@@ -315,8 +364,10 @@ def settings_page(request):
     form = settings_forms.SettingsForm(request.POST)
     replace_text, rt_errors = settings_forms.parse_replace_text(request.POST)
     templates, tpl_errors = settings_forms.parse_templates(request.POST)
-    plugins, plugin_errors = settings_forms.parse_plugins(
-        request.POST, settings_store.get('plugins'))
+    plugins, next_copy, deleted, plugin_errors = \
+        settings_forms.parse_plugins(request.POST,
+                                     settings_store.get('plugins'),
+                                     settings_store.get('plugins.nextCopy'))
     errors = rt_errors + tpl_errors + plugin_errors
     if not form.is_valid() or errors:
         messages.error(request, 'Error saving settings')
@@ -327,6 +378,15 @@ def settings_page(request):
         settings_store.set_value('messages.replaceText', replace_text)
         settings_store.set_value('aliases.templates', templates)
         settings_store.set_value('plugins', plugins)
+        settings_store.set_value('plugins.nextCopy', next_copy)
+        cleaned = _drop_alias_plugin_conf(deleted)
+    for key in deleted:
+        log.info('Plugin copy %s deleted by %s', key, request.user.username)
+    if deleted:
+        messages.info(request, 'Deleted %s; removed %s from %d %s.' % (
+            ', '.join(deleted), 'its settings' if len(deleted) == 1
+            else 'their settings', cleaned,
+            'alias' if cleaned == 1 else 'aliases'))
     messages.success(request, 'Settings saved!')
     return redirect('/admin/settings')
 

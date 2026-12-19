@@ -229,3 +229,40 @@ class UserAdminTests(AdminTestCase):
         resp = self.client.post('/admin/users/delete',
                                 {'selected': [str(other.id)]})
         self.assertFalse(User.objects.filter(pk=other.id).exists())
+
+
+class AliasPluginCopyTests(TestCase):
+
+    def setUp(self):
+        admin = User(username='admin1', email='a@example.com', role='admin')
+        admin.set_password('a-long-test-password')
+        admin.save()
+        self.client = Client()
+        self.client.force_login(admin)
+
+    def test_alias_page_has_a_section_per_enabled_copy(self):
+        settings_store.set_value('plugins', {
+            'Telegram': {'enable': True},
+            'Telegram#2': {'enable': True, '_label': 'VIC'},
+            'Telegram#3': {'enable': False}})
+        cap = Capcode.objects.create(
+            address='1', alias='a', icon='fire', agency='F', pluginconf={
+                'Telegram': {'enable': True, 'chat': '1'},
+                'Telegram#3': {'chat': '3'}})
+        page = self.client.get('/admin/aliases/%d' % cap.id)
+        self.assertContains(page, 'Telegram #2 - VIC')
+        self.assertContains(page, 'name="plugin__Telegram-2__chat"')
+        self.assertNotContains(page, 'plugin__Telegram-3__chat')
+        self.client.post('/admin/aliases/%d' % cap.id, {
+            'address': '1', 'alias': 'a', 'agency': 'F', 'icon': 'fire',
+            'color': '', 'plugin__Telegram__enable': 'on',
+            'plugin__Telegram__chat': '1',
+            'plugin__Telegram-2__enable': 'on',
+            'plugin__Telegram-2__chat': '-100200'})
+        cap.refresh_from_db()
+        self.assertEqual(cap.pluginconf['Telegram'],
+                         {'enable': True, 'chat': '1'})
+        self.assertEqual(cap.pluginconf['Telegram#2'],
+                         {'enable': True, 'chat': '-100200'})
+        # A disabled copy keeps its alias settings.
+        self.assertEqual(cap.pluginconf['Telegram#3'], {'chat': '3'})

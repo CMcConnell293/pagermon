@@ -205,36 +205,134 @@ def parse_templates(post):
     return out, errors
 
 
-def plugin_field(plugin, item):
-    return 'plugin__%s__%s' % (plugin, item)
+def field_token(key):
+    """Instance key -> the part of a field name: 'Telegram#2' ->
+    'Telegram-2'. '#' is not safe in HTML ids and CSS selectors."""
+    return key.replace(runner.COPY_SEP, '-')
 
 
-def parse_plugins(post, current):
+def plugin_field(key, item):
+    return 'plugin__%s__%s' % (field_token(key), item)
+
+
+# Posted markers of copies on the settings page:
+#   plugin__Telegram-2__present     a saved copy
+#   plugin__Telegram-new3__present  a new copy (added with '+')
+COPY_MARK_RE = re.compile(r'^plugin__([A-Za-z]+)-(new)?(\d{1,3})__present$')
+
+
+def _parse_instance(post, plugin, key, conf, errors):
+    """Read one plugin instance from the form into conf."""
+    conf['enable'] = bool(post.get(plugin_field(key, 'enable')))
+    for item in plugin.config:
+        name = plugin_field(key, item['name'])
+        kind = item.get('type')
+        raw = post.get(name, '')
+        if kind == 'checkbox':
+            conf[item['name']] = bool(raw)
+        elif kind == 'select':
+            options = {o['value']: o for o in item['options']}
+            conf[item['name']] = dict(options[raw]) if raw in options \
+                else None
+        elif kind == 'password':
+            if raw:
+                conf[item['name']] = raw[:1000]
+        else:
+            conf[item['name']] = raw.strip()[:1000]
+        if conf['enable'] and item.get('required') and \
+                not conf.get(item['name']):
+            errors.append('%s: %s is required.'
+                          % (runner.copy_title(key, conf),
+                             item.get('label')))
+
+
+def parse_plugins(post, current, next_copy):
     """Merge posted plugin settings into the current ones. Keys of other
-    or removed plugins are kept. An empty password keeps the old one."""
+    or removed plugins are kept. An empty password keeps the old one.
+
+    Returns (plugins, next_copy, deleted keys, errors). A new copy gets
+    its number here, from next_copy, never from the browser."""
     out = {name: dict(conf) for name, conf in current.items()
            if isinstance(conf, dict)}
+    next_copy = dict(next_copy)
     errors = []
+    deleted = []
     for plugin in runner.BEFORE + runner.AFTER:
         conf = out.setdefault(plugin.name, {})
-        conf['enable'] = bool(post.get(plugin_field(plugin.name, 'enable')))
-        for item in plugin.config:
-            name = plugin_field(plugin.name, item['name'])
-            kind = item.get('type')
-            raw = post.get(name, '')
-            if kind == 'checkbox':
-                conf[item['name']] = bool(raw)
-            elif kind == 'select':
-                options = {o['value']: o for o in item['options']}
-                conf[item['name']] = dict(options[raw]) if raw in options \
-                    else None
-            elif kind == 'password':
-                if raw:
-                    conf[item['name']] = raw[:1000]
-            else:
-                conf[item['name']] = raw.strip()[:1000]
-            if conf['enable'] and item.get('required') and \
-                    not conf.get(item['name']):
-                errors.append('%s: %s is required.'
-                              % (plugin.name, item.get('label')))
-    return out, errors
+        _parse_instance(post, plugin, plugin.name, conf, errors)
+
+    saved, new = [], []
+    for field in sorted(post):
+        match = COPY_MARK_RE.match(field)
+        if match is None or match.group(1) not in runner.AFTER_NAMES:
+            continue
+        name, is_new, number = match.group(1), match.group(2), \
+            int(match.group(3))
+        token = '%s-%s%d' % (name, is_new or '', number)
+        if is_new:
+            new.append((name, number, token))
+        else:
+            key = runner.copy_key(name, number)
+            if runner.split_key(key) is not None and key in out:
+                saved.append((name, key, token))
+
+    for name, key, token in saved:
+        plugin = runner.REGISTRY[name]
+        if post.get('plugin__%s__delete' % token):
+            del out[key]
+            deleted.append(key)
+            continue
+        conf = out[key]
+        _parse_instance_token(post, plugin, key, token, conf, errors)
+
+    for name, _number, token in sorted(new):
+        plugin = runner.REGISTRY[name]
+        if len(_copy_numbers(name, out)) >= runner.MAX_COPIES:
+            errors.append('%s: at most %d copies.'
+                          % (name, runner.MAX_COPIES))
+            continue
+        number = _next_number(name, out, next_copy)
+        if number is None:
+            errors.append('%s: no free copy number.' % name)
+            continue
+        key = runner.copy_key(name, number)
+        next_copy[name] = number + 1
+        conf = out[key] = {}
+        _parse_instance_token(post, plugin, key, token, conf, errors)
+    return out, next_copy, deleted, errors
+
+
+def _copy_numbers(name, plugins):
+    numbers = []
+    for key in plugins:
+        parts = runner.split_key(key)
+        if parts and parts[0] == name and parts[1] is not None:
+            numbers.append(parts[1])
+    return numbers
+
+
+def _next_number(name, plugins, next_copy):
+    """The next copy number: above every number used before. None when
+    the numbers (max 999) are used up."""
+    try:
+        number = max(2, int(next_copy.get(name) or 2))
+    except (TypeError, ValueError):
+        number = 2
+    number = max([number] + [n + 1 for n in _copy_numbers(name, plugins)])
+    return number if number <= 999 else None
+
+
+def _parse_instance_token(post, plugin, key, token, conf, errors):
+    """As _parse_instance, but the fields use the posted token (a new
+    copy has no key in the browser). Also reads the label."""
+    copied = {k: v for k, v in post.items()
+              if k.startswith('plugin__%s__' % token)}
+    renamed = {'plugin__%s__%s' % (field_token(key), k.split('__', 2)[2]): v
+               for k, v in copied.items()}
+    label = ' '.join(str(post.get('plugin__%s__label' % token, ''))
+                     .split())[:runner.LABEL_MAX]
+    if label:
+        conf[runner.COPY_LABEL] = label
+    else:
+        conf.pop(runner.COPY_LABEL, None)
+    _parse_instance(renamed, plugin, key, conf, errors)

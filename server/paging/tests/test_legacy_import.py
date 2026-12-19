@@ -190,6 +190,23 @@ class ConfigImportTests(LegacyDbMixin, TestCase):
         self.assertIn('Twitter', warnings)
         self.assertIn('example key', warnings)
 
+    def test_unknown_plugin_keys_are_reported(self):
+        # Legacy runs any plugins/<key>.js, so a hand-made copy such as
+        # Telegram2.js has its own key. This version cannot run it.
+        config = {'plugins': {'Telegram': {'enable': True},
+                              'Telegram2': {'enable': True, 'x': 1}}}
+        report = run_import(self.make_legacy_db(
+            "UPDATE capcodes SET pluginconf = "
+            "'{\"Telegram2\": {\"enable\": true}}' WHERE id = 1;"),
+            self.make_config(config))
+        self.assertEqual(settings_store.get('plugins')['Telegram2'],
+                         {'enable': True, 'x': 1})
+        self.assertTrue(any('Telegram2 is not known' in w
+                            for w in report.warnings))
+        self.assertFalse(any('plugin Telegram is' in w
+                             for w in report.warnings))
+        self.assertEqual(report.counts['capcodes.unknown_plugin_conf'], 1)
+
     def test_failure_rolls_back_everything(self):
         path = self.make_config({'auth': {'keys': [
             {'name': 'x' * 300, 'key': 'k' * 40}]}})

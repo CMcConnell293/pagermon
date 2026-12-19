@@ -1,0 +1,53 @@
+      <div class="plugin-group" data-pm-plugin="{{ p.plugin.name }}" data-pm-plugin-key="{{ p.key }}"{% if p.is_copy %} data-pm-plugin-copy{% endif %}>
+        <hr />
+        <div class="row">
+          <div class="col-xs-10 col-sm-6"><h5>{{ p.title }}</h5><p><em>{{ p.plugin.description }}</em></p></div>
+          {% if p.can_copy %}
+          <div class="col-xs-2 col-sm-6"><button type="button" class="btn btn-success btn-sm pull-right" data-pm-add-copy="{{ p.plugin.name }}" title="Add a copy of {{ p.plugin.name }}">&plus;</button></div>
+          {% elif p.is_new %}
+          <div class="col-xs-2 col-sm-6"><button type="button" class="btn btn-danger btn-sm pull-right" data-pm-remove-copy title="Remove this new copy">&times;</button></div>
+          {% endif %}
+        </div>
+        {% if p.is_copy %}<input type="hidden" name="{{ p.present_name }}" value="1">{% endif %}
+        <div class="form-group">
+          <label for="{{ p.enable_name }}" class="col-xs-4 col-sm-3 control-label">Enable</label>
+          <div class="col-xs-8 col-sm-9"><div class="checkbox"><label><input type="checkbox" name="{{ p.enable_name }}" id="{{ p.enable_name }}" data-pm-plugin-enable{% if p.enabled %} checked{% endif %}> Enable this plugin</label></div></div>
+        </div>
+        {% if p.is_copy %}
+        <div class="form-group">
+          <label for="{{ p.label_name }}" class="col-xs-4 col-sm-3 control-label">Label</label>
+          <div class="col-xs-8 col-sm-9">
+            <input type="text" name="{{ p.label_name }}" id="{{ p.label_name }}" class="form-control" maxlength="50" value="{{ p.label }}">
+            <span class="help-block">A name for this copy, shown with the plugin name (for example: VIC).</span>
+          </div>
+        </div>
+        {% if not p.is_new %}
+        <div class="form-group">
+          <label for="{{ p.delete_name }}" class="col-xs-4 col-sm-3 control-label">Delete</label>
+          <div class="col-xs-8 col-sm-9"><div class="checkbox"><label class="text-danger"><input type="checkbox" name="{{ p.delete_name }}" id="{{ p.delete_name }}" data-pm-delete-copy> Delete this copy and its alias settings when I save</label></div></div>
+        </div>
+        {% endif %}
+        {% endif %}
+        {% for i in p.items %}
+        <div class="form-group" data-pm-plugin-option>
+          <label for="{{ i.name }}" class="col-xs-4 col-sm-3 control-label">{{ i.item.label }}</label>
+          <div class="col-xs-8 col-sm-9">
+            {% if i.item.type == 'checkbox' %}
+            <div class="checkbox"><label><input type="checkbox" name="{{ i.name }}" id="{{ i.name }}"{% if i.value %} checked{% endif %}> {{ i.item.description }}</label></div>
+            {% elif i.item.type == 'select' %}
+            <select name="{{ i.name }}" id="{{ i.name }}" class="form-control">
+              <option value=""></option>
+              {% for o in i.item.options %}<option value="{{ o.value }}"{% if o.value == i.value %} selected{% endif %}>{{ o.text }}</option>{% endfor %}
+            </select>
+            <span class="help-block">{{ i.item.description }}</span>
+            {% elif i.item.type == 'password' %}
+            <input type="password" name="{{ i.name }}" id="{{ i.name }}" class="form-control" autocomplete="new-password" placeholder="{% if i.has_value %}(unchanged){% endif %}">
+            <span class="help-block">{{ i.item.description }} Leave empty to keep the current value.</span>
+            {% else %}
+            <input type="text" name="{{ i.name }}" id="{{ i.name }}" class="form-control" value="{{ i.value|default_if_none:'' }}">
+            <span class="help-block">{{ i.item.description }}</span>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>

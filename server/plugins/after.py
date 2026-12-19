@@ -71,8 +71,8 @@ class SimpleWebhook(Plugin):
               'agency': 'sendAgency', 'icon': 'sendIcon',
               'color': 'sendColor'}
 
-    def run(self, row, config):
-        if not _webhook_selected(row, self.name, config):
+    def run(self, row, config, key=None):
+        if not _webhook_selected(row, key or self.name, config):
             return
         payload = {field: row.get(field) for field in WEBHOOK_FIELDS
                    if config.get(self._flags[field])}
@@ -120,8 +120,8 @@ class AdvancedWebhook(Plugin):
             return json.dumps(text)[1:-1] if is_json else text
         return cls._MARKER.sub(value, template or '')
 
-    def run(self, row, config):
-        if not _webhook_selected(row, self.name, config):
+    def run(self, row, config, key=None):
+        if not _webhook_selected(row, key or self.name, config):
             return
         content_type = config.get('contentType') or \
             'application/json;charset=utf-8'
@@ -162,8 +162,8 @@ class Gotify(Plugin):
             url = '%s:%d' % (url, int(port))
         return url + '/message'
 
-    def run(self, row, config):
-        conf = alias_conf(row, self.name)
+    def run(self, row, config, key=None):
+        conf = alias_conf(row, key or self.name)
         if not conf.get('enable'):
             return
         try:
@@ -210,8 +210,8 @@ class Pushover(Plugin):
              'none')]},
     ]
 
-    def run(self, row, config):
-        conf = alias_conf(row, self.name)
+    def run(self, row, config, key=None):
+        conf = alias_conf(row, key or self.name)
         if not conf.get('enable'):
             return
         group = str(conf.get('group') or '')
@@ -253,8 +253,8 @@ class Telegram(Plugin):
          'description': 'Telegram chat ID to send to'},
     ]
 
-    def run(self, row, config):
-        conf = alias_conf(row, self.name)
+    def run(self, row, config, key=None):
+        conf = alias_conf(row, key or self.name)
         if not conf.get('enable'):
             return
         chat = str(conf.get('chat') or '')
@@ -304,8 +304,8 @@ class Discord(Plugin):
          'description': 'Full URL of Discord webhook'},
     ]
 
-    def run(self, row, config):
-        conf = alias_conf(row, self.name)
+    def run(self, row, config, key=None):
+        conf = alias_conf(row, key or self.name)
         if not conf.get('enable'):
             return
         url = str(conf.get('webhook') or '')
@@ -351,8 +351,8 @@ class Slack(Plugin):
          'description': 'Name or ID of the Slack channel to post to'},
     ]
 
-    def run(self, row, config):
-        conf = alias_conf(row, self.name)
+    def run(self, row, config, key=None):
+        conf = alias_conf(row, key or self.name)
         if not conf.get('enable'):
             return
         token = str(config.get('bottoken') or '')
@@ -429,8 +429,8 @@ class SMTP(Plugin):
                             subtype='html')
         return msg
 
-    def run(self, row, config):
-        conf = alias_conf(row, self.name)
+    def run(self, row, config, key=None):
+        conf = alias_conf(row, key or self.name)
         if not conf.get('enable'):
             return
         recipients = [_header(r).strip() for r in
@@ -497,8 +497,8 @@ class Shell(Plugin):
     def script_dir():
         return os.path.join(str(django_settings.DATA_DIR), 'scripts')
 
-    def run(self, row, config):
-        conf = alias_conf(row, self.name)
+    def run(self, row, config, key=None):
+        conf = alias_conf(row, key or self.name)
         if not conf.get('enable'):
             return
         script_id = row.get('alias_id')

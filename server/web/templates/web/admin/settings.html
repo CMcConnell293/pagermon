@@ -124,38 +124,10 @@ Analytics settings are gone (see docs/MIGRATING.md).{% endcomment %}
 
       <h4>Plugins</h4>
       {% for p in plugin_rows %}
-      <div class="plugin-group" data-pm-plugin="{{ p.plugin.name }}">
-        <hr />
-        <div class="row">
-          <div class="col-xs-12 col-sm-6"><h5>{{ p.plugin.name }}</h5><p><em>{{ p.plugin.description }}</em></p></div>
-        </div>
-        <div class="form-group">
-          <label for="{{ p.enable_name }}" class="col-xs-4 col-sm-3 control-label">Enable</label>
-          <div class="col-xs-8 col-sm-9"><div class="checkbox"><label><input type="checkbox" name="{{ p.enable_name }}" id="{{ p.enable_name }}"{% if p.enabled %} checked{% endif %}> Enable this plugin</label></div></div>
-        </div>
-        {% for i in p.items %}
-        <div class="form-group" data-pm-plugin-option>
-          <label for="{{ i.name }}" class="col-xs-4 col-sm-3 control-label">{{ i.item.label }}</label>
-          <div class="col-xs-8 col-sm-9">
-            {% if i.item.type == 'checkbox' %}
-            <div class="checkbox"><label><input type="checkbox" name="{{ i.name }}" id="{{ i.name }}"{% if i.value %} checked{% endif %}> {{ i.item.description }}</label></div>
-            {% elif i.item.type == 'select' %}
-            <select name="{{ i.name }}" id="{{ i.name }}" class="form-control">
-              <option value=""></option>
-              {% for o in i.item.options %}<option value="{{ o.value }}"{% if o.value == i.value %} selected{% endif %}>{{ o.text }}</option>{% endfor %}
-            </select>
-            <span class="help-block">{{ i.item.description }}</span>
-            {% elif i.item.type == 'password' %}
-            <input type="password" name="{{ i.name }}" id="{{ i.name }}" class="form-control" autocomplete="new-password" placeholder="{% if i.has_value %}(unchanged){% endif %}">
-            <span class="help-block">{{ i.item.description }} Leave empty to keep the current value.</span>
-            {% else %}
-            <input type="text" name="{{ i.name }}" id="{{ i.name }}" class="form-control" value="{{ i.value|default_if_none:'' }}">
-            <span class="help-block">{{ i.item.description }}</span>
-            {% endif %}
-          </div>
-        </div>
-        {% endfor %}
-      </div>
+      {% include "web/admin/_plugin_card.html" %}
+      {% endfor %}
+      {% for p in copy_templates %}
+      <template id="pm-copy-template-{{ p.plugin.name }}">{% include "web/admin/_plugin_card.html" %}</template>
       {% endfor %}
 
       <div class="btn-group-vertical" id="buttons-aliasDetail">

@@ -83,11 +83,11 @@
       </div>
 
       <h4>Plugins</h4>
-      {% for plugin, names in form.plugin_sections %}
-      <div class="plugin-group" data-pm-plugin="{{ plugin.name }}">
+      {% for plugin, key, title, names in form.plugin_sections %}
+      <div class="plugin-group" data-pm-plugin="{{ plugin.name }}" data-pm-plugin-key="{{ key }}">
         <hr />
         <div class="row">
-          <div class="col-xs-12 col-sm-6"><h5>{{ plugin.name }}</h5><p><em>{{ plugin.description }}</em></p></div>
+          <div class="col-xs-12 col-sm-6"><h5>{{ title }}</h5><p><em>{{ plugin.description }}</em></p></div>
         </div>
         {% for name in names %}{% with field=form|get_field:name %}
         <div class="form-group{% if field.errors %} has-error{% endif %}"{% if not forloop.first %} data-pm-plugin-option{% endif %}>

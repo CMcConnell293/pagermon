@@ -10,6 +10,7 @@ Known limit (D7): work in the pool queue is lost if the process stops.
 
 import json
 import logging
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -28,6 +29,18 @@ AFTER = [SimpleWebhook(), AdvancedWebhook(), Gotify(), Pushover(),
          Telegram(), Discord(), Slack(), SMTP(), Shell()]
 REGISTRY = {p.name: p for p in BEFORE + AFTER}
 REMOVED = ('MicrosoftTeams', 'Twitter', 'Prowl', 'Template')
+
+# Copies of after plugins (docs/PLUGINS.md). The default instance has the
+# plain plugin name as its key (legacy shape). A copy has the key
+# '<Name>#<n>', n >= 2. Numbers come from the setting plugins.nextCopy
+# and are not used again after a delete, so old alias settings of a
+# deleted copy can never enable a new copy.
+AFTER_NAMES = tuple(p.name for p in AFTER)
+COPY_SEP = '#'
+COPY_LABEL = '_label'
+MAX_COPIES = 20
+LABEL_MAX = 50
+_COPY_RE = re.compile(r'^([A-Za-z]+)#([2-9]|[1-9][0-9]{1,2})$')
 
 WORKERS = 4
 MAX_PENDING = 200
@@ -52,12 +65,66 @@ def get_executor():
         return _executor
 
 
+def copy_key(name, number):
+    return '%s%s%d' % (name, COPY_SEP, number)
+
+
+def split_key(key):
+    """Return (plugin name, copy number) for an after-plugin copy key,
+    (key, None) for a plain key, or None for a key that is not valid."""
+    if not isinstance(key, str):
+        return None
+    if COPY_SEP not in key:
+        return key, None
+    match = _COPY_RE.match(key)
+    if match is None or match.group(1) not in AFTER_NAMES:
+        return None
+    return match.group(1), int(match.group(2))
+
+
+def is_known_key(key):
+    parts = split_key(key)
+    return parts is not None and parts[0] in REGISTRY
+
+
+def copy_title(key, conf=None):
+    """Display name: 'Telegram', 'Telegram #2' or 'Telegram #2 - VIC'."""
+    parts = split_key(key)
+    if parts is None or parts[1] is None:
+        return str(key)
+    title = '%s #%d' % parts
+    label = (conf or {}).get(COPY_LABEL) if isinstance(conf, dict) else None
+    return '%s - %s' % (title, label) if label else title
+
+
+def after_instances(confs):
+    """(plugin, key, conf) for every configured after plugin instance, in
+    plugin order; the default instance first, then copies by number."""
+    copies = {}
+    for key, conf in confs.items():
+        parts = split_key(key)
+        if parts and parts[1] is not None and isinstance(conf, dict):
+            copies.setdefault(parts[0], []).append((parts[1], key, conf))
+    for plugin in AFTER:
+        conf = confs.get(plugin.name)
+        if isinstance(conf, dict):
+            yield plugin, plugin.name, conf
+        for _number, key, conf in sorted(copies.get(plugin.name, ())):
+            yield plugin, key, conf
+
+
 def _enabled(plugins):
     confs = settings_store.get('plugins')
     for plugin in plugins:
         conf = confs.get(plugin.name)
         if isinstance(conf, dict) and conf.get('enable'):
             yield plugin, conf
+
+
+def _enabled_after():
+    for plugin, key, conf in after_instances(settings_store.get('plugins')):
+        if conf.get('enable'):
+            yield plugin, key, conf
 
 
 def run_before(data):
@@ -98,8 +165,8 @@ def after_commit(message_id, on_store=()):
     row = message_snapshot(message_id)
     if row is None:
         return
-    jobs = [(plugin.name, _bind(plugin.run, conf))
-            for plugin, conf in _enabled(AFTER)]
+    jobs = [(key, _bind(plugin, key, conf))
+            for plugin, key, conf in _enabled_after()]
     jobs.extend(on_store)
     for name, job in jobs:
         if not _pending.acquire(blocking=False):
@@ -113,8 +180,8 @@ def after_commit(message_id, on_store=()):
             log.exception('Plugin pool is shut down; %s dropped', name)
 
 
-def _bind(run, conf):
-    return lambda row: run(row, conf)
+def _bind(plugin, key, conf):
+    return lambda row: plugin.run(row, conf, key=key)
 
 
 def _run_job(name, job, row):

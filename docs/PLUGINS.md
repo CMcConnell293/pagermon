@@ -6,6 +6,30 @@ imported legacy settings work:
 - Global: setting `plugins` = `{"<Name>": {"enable": true, ...config}}`.
 - Per alias: capcode `pluginconf` = `{"<Name>": {"enable": true, ...}}`.
 
+## Copies of after plugins
+
+An after plugin (SimpleWebhook to Shell in the table below) can have
+copies, for example a second Telegram bot. On the Settings page, click
+**+** on the plugin. Each copy has its own settings, its own enable
+switch, an optional label, and its own section on each alias page.
+
+- Key: the plugin has its plain name (`Telegram`). A copy has the key
+  `<Name>#<n>` (`Telegram#2`), in the global settings and in each alias
+  `pluginconf`. The label is stored as `_label` in the copy settings.
+- Numbers come from the server (setting `plugins.nextCopy`). A deleted
+  number is never used again, so old alias settings cannot enable a new
+  copy.
+- Delete: tick **Delete** on the copy, then Save. The copy and its
+  settings on every alias are removed in the same transaction.
+- At most 20 copies per plugin. Copies run after the plugin, in number
+  order. Each copy is one more job per page in the plugin queue.
+- Before plugins (Filter, RegexReplace, MessageRepeat) have no copies.
+- Legacy PagerMon has no copies. Legacy runs any `plugins/<key>.js`, so
+  some installs have hand-made copies (`Telegram2.js`). An import keeps
+  those settings but warns: this version does not run them. Add a copy
+  and enter the settings again. An alias export with `#` keys works in
+  this version only; legacy ignores those keys.
+
 ## Order and timing
 
 | Stage | Plugins | When |

@@ -460,3 +460,75 @@ class RunnerTests(PluginTestCase):
         settings_store.set_value('plugins', plugins)
         self.post('page')
         self.assertEqual(self.server.requests, [])
+
+
+class CopyTests(PluginTestCase):
+    """Copies of after plugins: 'Name#n' keys (docs/PLUGINS.md)."""
+
+    def set_plugins(self, plugins):
+        settings_store.set_value('plugins', plugins)
+
+    def test_split_key(self):
+        self.assertEqual(runner.split_key('Telegram'), ('Telegram', None))
+        self.assertEqual(runner.split_key('Telegram#2'), ('Telegram', 2))
+        self.assertEqual(runner.split_key('SMTP#999'), ('SMTP', 999))
+        for bad in ('Telegram#1', 'Telegram#0', 'Telegram#02',
+                    'Telegram#1000', 'Telegram#x', 'Telegram#', '#2',
+                    'Filter#2', 'MessageRepeat#2', 'Bogus#2',
+                    'Telegram#2#3', 'Telegram #2', None, 2):
+            self.assertIsNone(runner.split_key(bad), bad)
+        self.assertTrue(runner.is_known_key('Filter'))
+        self.assertFalse(runner.is_known_key('Telegram2'))
+        self.assertEqual(runner.copy_title('Telegram#2', {'_label': 'VIC'}),
+                         'Telegram #2 - VIC')
+        self.assertEqual(runner.copy_title('Telegram#2'), 'Telegram #2')
+
+    def test_copies_run_with_their_own_config(self):
+        self.set_plugins({
+            'AdvancedWebhook': {'enable': True, 'URL': self.server.url,
+                                'filterMode': '2', 'contentType': 'text/plain',
+                                'contentTemplate': 'one /message/'},
+            'AdvancedWebhook#3': {'enable': True, 'URL': self.server.url,
+                                  'filterMode': '2',
+                                  'contentType': 'text/plain',
+                                  'contentTemplate': 'three /message/'},
+            'AdvancedWebhook#2': {'enable': True, 'URL': self.server.url,
+                                  'filterMode': '2',
+                                  'contentType': 'text/plain',
+                                  'contentTemplate': 'two /message/'},
+            'AdvancedWebhook#4': {'enable': False, 'URL': self.server.url},
+        })
+        self.post('page')
+        # Default first, then copies by number; the disabled one not.
+        self.assertEqual([r['body'] for r in self.server.requests],
+                         [b'one page', b'two page', b'three page'])
+
+    def test_alias_settings_are_per_copy(self):
+        self.set_plugins({
+            'SimpleWebhook': {'enable': True, 'URL': self.server.url,
+                              'filterMode': '0', 'sendMessage': True},
+            'SimpleWebhook#2': {'enable': True, 'URL': self.server.url,
+                                'filterMode': '0', 'sendAddress': True},
+        })
+        self.alias('SimpleWebhook#2')
+        self.post('page')
+        self.assertEqual(len(self.server.requests), 1)
+        self.assertEqual(self.server.json(), {'address': '1234567'})
+
+    def test_invalid_copy_keys_do_not_run(self):
+        conf = {'enable': True, 'URL': self.server.url, 'filterMode': '2'}
+        self.set_plugins({'SimpleWebhook#1': conf, 'SimpleWebhook2': conf,
+                          'Filter#2': {'enable': True, 'regex1': '.*',
+                                       'filterMode': 'in'},
+                          'Bogus#2': conf})
+        self.assertTrue(self.post('page').isdigit())
+        self.assertEqual(self.server.requests, [])
+
+    def test_failing_copy_is_logged_with_its_key(self):
+        self.set_plugins({
+            'SimpleWebhook#2': {'enable': True, 'URL': 'file:///etc/passwd',
+                                'filterMode': '2'}})
+        with self.assertLogs('plugins', 'ERROR') as logs:
+            self.post('page')
+        self.assertTrue(any('SimpleWebhook#2' in line
+                            for line in logs.output))

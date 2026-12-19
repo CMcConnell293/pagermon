@@ -43,6 +43,9 @@ DEFAULTS = {
     'messages.iconsize': '',
     'auth.registration': False,
     'plugins': {},
+    # Next copy number per after plugin ({'Telegram': 3}). Numbers are
+    # never used again (docs/PLUGINS.md, copies).
+    'plugins.nextCopy': {},
     # Alias templates: [{name, agency, icon, color, filter}] (legacy
     # config aliases.templates).
     'aliases.templates': [],
