@@ -7,7 +7,7 @@
 #                        -E dc: remove DC spike, -l squelch, -p ppm, -g gain
 #   PAGERMON_PROTOCOLS   multimon-ng decoders       (default below)
 #   PAGERMON_LOWPASS     low-pass filter in Hz, needs sox (default: off)
-#                        600 for POCSAG512; removes noise spikes that cause
+#                        300 for POCSAG512; removes noise spikes that cause
 #                        bit errors (see README.md, "Missed pages")
 # Arguments go to pagermon_reader.py; a later --config or --spool-dir
 # wins over the default (the systemd unit uses this).

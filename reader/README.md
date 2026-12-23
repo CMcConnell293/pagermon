@@ -73,15 +73,18 @@ If the signal is there but pages are missed, set these in
 
 ```
 PAGERMON_RTL_FM_ARGS=-g 28 -E dc -F 0 -l 0 -A fast
-PAGERMON_LOWPASS=600
+PAGERMON_LOWPASS=300
 ```
 
 - **`PAGERMON_LOWPASS`** (Hz, needs `sox`) filters the audio before
   `multimon-ng`. Noise spikes cause more bit errors than `-b1` can
-  correct, and the page is dropped with no message. In one 5 minute
-  recording (POCSAG512, NESDR SMArt v5) 0 of 5 pages were decoded without
-  the filter, and 5 of 5 with 600. 600 is for 512 baud. For 1200 baud try
-  a higher value, for example 1200 (not tested). Not set: no filter.
+  correct, and the page is dropped with no message. Two recordings
+  (POCSAG512, NESDR SMArt v5) had 5 and 10 pages. Decoded: 0 and 0 without
+  the filter, 5 and 7 with 600, 5 and 10 with 300. 300 is for 512 baud.
+  For 1200 baud try a higher value, for example 700 (not tested).
+  Not set: no filter.
+- Two transmitters on one frequency, received at similar strength, also
+  cause such spikes. More gain does not help then; the filter does.
 - **`-g`** sets a fixed gain. Without it, `rtl_fm` uses automatic gain.
   Too much gain overloads the dongle. Try some values between 20 and 40.
 - **`-l 0`** turns the squelch off, so it cannot cut a weak page.

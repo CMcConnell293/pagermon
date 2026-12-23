@@ -207,8 +207,8 @@ EOF
 #PAGERMON_FREQUENCY=148.5875M
 #PAGERMON_RTL_FM_ARGS=-E dc -F 0 -l 15 -A fast
 #PAGERMON_PROTOCOLS=-a POCSAG512 -a POCSAG1200
-# Low-pass filter in Hz (off if not set). Try 600 if POCSAG512 pages are missed.
-#PAGERMON_LOWPASS=600
+# Low-pass filter in Hz (off if not set). Try 300 if POCSAG512 pages are missed.
+#PAGERMON_LOWPASS=300
 EOF
     chown root:pagermon-reader "$READER_ETC/reader.env"
     chmod 0640 "$READER_ETC/reader.env"

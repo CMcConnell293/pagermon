@@ -1,5 +1,5 @@
 # Unreleased
-* Reader: optional low-pass filter before the decoder, `PAGERMON_LOWPASS` in reader.env (needs sox; `install.sh --with-reader` installs it). Off by default. Try 600 if POCSAG512 pages are missed (reader/README.md, "Missed pages")
+* Reader: optional low-pass filter before the decoder, `PAGERMON_LOWPASS` in reader.env (needs sox; `install.sh --with-reader` installs it). Off by default. Try 300 if POCSAG512 pages are missed (reader/README.md, "Missed pages")
 
 # 1.0.4 - 2026-12-20
 * New: copies of after plugins (Settings, Plugins, **+**). For example two Telegram bots, or two SMTP servers. Each copy has its own settings and its own alias settings (docs/PLUGINS.md)
