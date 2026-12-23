@@ -4,6 +4,7 @@ import http.server
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -187,6 +188,96 @@ class SpoolTests(unittest.TestCase):
         for url in ('file:///etc/passwd', 'ftp://x', '127.0.0.1:3000', ''):
             with self.assertRaises(ValueError):
                 reader.Sender(url, 'k')
+
+
+class PipelineTests(unittest.TestCase):
+    """reader.sh with fake rtl_fm, sox and multimon-ng."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.bin = os.path.join(self.dir, 'bin')
+        os.mkdir(self.bin)
+        # Only these commands exist for reader.sh (so sox can be missing).
+        for name in ('sh', 'cat', 'dirname', 'sed'):
+            os.symlink(shutil.which(name), os.path.join(self.bin, name))
+        os.symlink(sys.executable, os.path.join(self.bin, 'python3'))
+        self.fake('rtl_fm', 'cat "$PAGES"')
+        self.fake('multimon-ng', 'cat')
+        self.config = os.path.join(self.dir, 'config.json')
+        with open(self.config, 'w', encoding='utf-8') as handle:
+            json.dump({'hostname': 'http://127.0.0.1:9', 'apikey': 'k',
+                       'identifier': 'T'}, handle)
+        self.pages = os.path.join(self.dir, 'pages')
+        with open(self.pages, 'w', encoding='utf-8') as handle:
+            handle.write('POCSAG512: Address: 1234567  Function: 0  '
+                         'Alpha:   RAW PAGE\n')
+
+    def fake(self, name, body):
+        path = os.path.join(self.bin, name)
+        with open(path, 'w', encoding='utf-8') as handle:
+            handle.write('#!/bin/sh\necho "$@" > "%s.args"\n%s\n'
+                         % (os.path.join(self.dir, name), body))
+        os.chmod(path, 0o755)
+
+    def args(self, name):
+        path = os.path.join(self.dir, name + '.args')
+        if not os.path.exists(path):
+            return None
+        with open(path, encoding='utf-8') as handle:
+            return handle.read().strip()
+
+    def run_reader(self, **env):
+        spool = os.path.join(self.dir, 'spool')
+        env.update(PATH=self.bin, PAGES=self.pages)
+        result = subprocess.run(
+            [os.path.join(self.bin, 'sh'),
+             os.path.join(os.path.dirname(HERE), 'reader.sh'),
+             '--config', self.config, '--spool-dir', spool,
+             '--drain-seconds', '0'],
+            env=env, stdin=subprocess.DEVNULL, capture_output=True,
+            text=True, timeout=30, check=False)
+        texts = []
+        if os.path.isdir(spool):
+            pages = reader.Spool(spool)
+            texts = [pages.read(name)['message'] for name in pages.pending()]
+            shutil.rmtree(spool)
+        return result, texts
+
+    def test_no_filter_by_default(self):
+        self.fake('sox', 'sed s/RAW/FILTERED/')
+        for env in ({}, {'PAGERMON_LOWPASS': ''}):
+            result, texts = self.run_reader(**env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(texts, ['RAW PAGE'])
+            self.assertIsNone(self.args('sox'))
+        self.assertEqual(self.args('rtl_fm'),
+                         '-E dc -F 0 -l 15 -A fast -f 148.5875M -s22050 -')
+        self.assertEqual(self.args('multimon-ng'),
+                         '-q -b1 -c -a POCSAG512 -a POCSAG1200 -f alpha '
+                         '-t raw /dev/stdin')
+
+    def test_filter(self):
+        self.fake('sox', 'sed s/RAW/FILTERED/')
+        result, texts = self.run_reader(PAGERMON_LOWPASS='600')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(texts, ['FILTERED PAGE'])
+        self.assertTrue(self.args('sox').endswith(' lowpass 600'))
+
+    def test_filter_without_sox(self):
+        result, texts = self.run_reader(PAGERMON_LOWPASS='600')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('needs sox', result.stderr)
+        self.assertEqual(texts, [])
+        self.assertIsNone(self.args('rtl_fm'))
+
+    def test_bad_filter_value(self):
+        self.fake('sox', 'cat')
+        for value in ('abc', '0', '-5', '600 gain 9', '11025', '9' * 30):
+            result, _ = self.run_reader(PAGERMON_LOWPASS=value)
+            self.assertEqual(result.returncode, 1, value)
+            self.assertIn('PAGERMON_LOWPASS', result.stderr)
+            self.assertIsNone(self.args('rtl_fm'))
 
 
 if __name__ == '__main__':

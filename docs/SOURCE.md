@@ -26,7 +26,7 @@ What it does:
 
 | Step | Result |
 |------|--------|
-| Debian packages | `python3`, `python3-venv` (+ `rtl-sdr`, `multimon-ng` with `--with-reader`) |
+| Debian packages | `python3`, `python3-venv` (+ `rtl-sdr`, `multimon-ng`, `sox` with `--with-reader`) |
 | User | `pagermon` (system user, no login) |
 | Code | `/opt/pagermon/releases/<time>/app`, owned by root, read-only for the service |
 | Python packages | `/opt/pagermon/releases/<time>/venv`. Only the pinned versions, only wheels, and only if the file hash is the one in `server/requirements.txt`. |
@@ -63,6 +63,8 @@ rtl_test -t                                # SDR found?
 sudo systemctl start pagermon-reader
 journalctl -u pagermon-reader -f
 ```
+
+If pages are missed, see "Missed pages" in `reader/README.md`.
 
 For a reader on another machine (for example a Pi next to the aerial),
 follow `reader/README.md` and use an ingest key from the server.

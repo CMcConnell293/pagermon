@@ -26,7 +26,7 @@ steps below (see `docs/SOURCE.md`). On another machine (for example a Pi
 next to the aerial), do them by hand:
 
 ```
-sudo apt install rtl-sdr multimon-ng python3
+sudo apt install rtl-sdr multimon-ng python3 sox
 sudo useradd --system --user-group --no-create-home --home-dir /nonexistent \
     --shell /usr/sbin/nologin pagermon-reader
 
@@ -41,7 +41,7 @@ sudo install -m 0640 -g pagermon-reader config/config.example.json \
     /etc/pagermon-reader/config.json
 sudoedit /etc/pagermon-reader/config.json
 
-# Radio settings: frequency, rtl_fm options, decoders (see reader.sh)
+# Radio settings: frequency, rtl_fm options, decoders, filter (see reader.sh)
 echo 'PAGERMON_FREQUENCY=148.5875M' | sudo tee /etc/pagermon-reader/reader.env
 
 sudo install -m 0644 pagermon-reader.service /etc/systemd/system/
@@ -64,6 +64,27 @@ Check before the first start:
 
 Errors in the journal: `usb_open error -3` is a permission problem
 (group). `usb_claim_interface error -6` is the DVB driver.
+
+## Missed pages
+
+If the signal is there but pages are missed, set these in
+`/etc/pagermon-reader/reader.env`, then
+`sudo systemctl restart pagermon-reader`:
+
+```
+PAGERMON_RTL_FM_ARGS=-g 28 -E dc -F 0 -l 0 -A fast
+PAGERMON_LOWPASS=600
+```
+
+- **`PAGERMON_LOWPASS`** (Hz, needs `sox`) filters the audio before
+  `multimon-ng`. Noise spikes cause more bit errors than `-b1` can
+  correct, and the page is dropped with no message. In one 5 minute
+  recording (POCSAG512, NESDR SMArt v5) 0 of 5 pages were decoded without
+  the filter, and 5 of 5 with 600. 600 is for 512 baud. For 1200 baud try
+  a higher value, for example 1200 (not tested). Not set: no filter.
+- **`-g`** sets a fixed gain. Without it, `rtl_fm` uses automatic gain.
+  Too much gain overloads the dongle. Try some values between 20 and 40.
+- **`-l 0`** turns the squelch off, so it cannot cut a weak page.
 
 ## Spool
 

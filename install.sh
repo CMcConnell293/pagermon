@@ -2,7 +2,7 @@
 # PagerMon installer: install or upgrade from this checkout.
 #
 #   sudo ./install.sh                 server only
-#   sudo ./install.sh --with-reader   server + reader (rtl-sdr, multimon-ng)
+#   sudo ./install.sh --with-reader   server + reader (rtl-sdr, multimon-ng, sox)
 #
 # Needs Debian 13 (trixie) on amd64 or arm64, with systemd. This includes
 # 64-bit Raspberry Pi OS. To upgrade: git pull (or git checkout vX.Y.Z),
@@ -55,7 +55,7 @@ esac
 say "Debian packages"
 export DEBIAN_FRONTEND=noninteractive
 PKGS="python3 python3-venv ca-certificates"
-[ "$WITH_READER" = 1 ] && PKGS="$PKGS rtl-sdr multimon-ng"
+[ "$WITH_READER" = 1 ] && PKGS="$PKGS rtl-sdr multimon-ng sox"
 apt-get update -q
 # shellcheck disable=SC2086
 apt-get install -y -q --no-install-recommends $PKGS
@@ -207,6 +207,8 @@ EOF
 #PAGERMON_FREQUENCY=148.5875M
 #PAGERMON_RTL_FM_ARGS=-E dc -F 0 -l 15 -A fast
 #PAGERMON_PROTOCOLS=-a POCSAG512 -a POCSAG1200
+# Low-pass filter in Hz (off if not set). Try 600 if POCSAG512 pages are missed.
+#PAGERMON_LOWPASS=600
 EOF
     chown root:pagermon-reader "$READER_ETC/reader.env"
     chmod 0640 "$READER_ETC/reader.env"
