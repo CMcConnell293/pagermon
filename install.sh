@@ -190,7 +190,8 @@ config = {'hostname': 'http://127.0.0.1:%s' % os.environ['PORT'],
           'apikey': os.environ['KEY'],
           'identifier': os.environ['IDENT'],
           'sendFunctionCode': False,
-          'useTimestamp': True}
+          'useTimestamp': True,
+          'dropGarbled': False}
 with open(sys.argv[1], 'w') as f:
     json.dump(config, f, indent=2)
     f.write('\n')
@@ -209,6 +210,8 @@ EOF
 #PAGERMON_PROTOCOLS=-a POCSAG512 -a POCSAG1200
 # Low-pass filter in Hz (off if not set). Try 300 if POCSAG512 pages are missed.
 #PAGERMON_LOWPASS=300
+# Limiter in dB, with PAGERMON_LOWPASS (off if not set). Try 20.
+#PAGERMON_LIMIT=20
 EOF
     chown root:pagermon-reader "$READER_ETC/reader.env"
     chmod 0640 "$READER_ETC/reader.env"

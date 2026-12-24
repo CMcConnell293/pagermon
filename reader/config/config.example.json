@@ -3,5 +3,6 @@
   "apikey": "pm_paste-an-ingest-key-here",
   "identifier": "RX1",
   "sendFunctionCode": false,
-  "useTimestamp": true
+  "useTimestamp": true,
+  "dropGarbled": false
 }

@@ -66,6 +66,38 @@ class GoldenTests(unittest.TestCase):
         self.assertEqual(page['datetime'], NOW)
         self.assertTrue(page['message'].startswith('08 December 2026'))
 
+    def test_drop_garbled(self):
+        def text(alpha, **options):
+            page = reader.Parser(**options).parse(
+                'POCSAG512: Address: 1440168  Function: 0  Alpha:   '
+                + alpha, now=NOW)
+            return page and page['message']
+
+        noise = ('WHC<DEL><DEL><DEL><DEL><DEL>', '#<FF>', '<BS><ETX>', '24',
+                 '24 Decem', '24 Decem"<BEL>@"2026 11:',
+                 '24 December 2026 11:2', 'Eq<EOT>"<NUL>',
+                 '-<CR>+k<FF>MK<FF>,n<FF>Mmm-L<FF><CR>L,<ETB><NUL>',
+                 '+dA<NAK>R`<NAK>rp<LF>1X"<SO>')
+        for alpha in noise:
+            self.assertIsNone(text(alpha, drop_garbled=True), alpha)
+        real = {
+            'BIGGA DAILY TEST 10:05': 'BIGGA DAILY TEST 10:05',
+            'QUEANBEYAN DAILY TEST 10:01<EOT>':
+                'QUEANBEYAN DAILY TEST 10:01',
+            '24 December 2026 09:30:49 Pager Test<NUL><NUL><NUL>':
+                'Pager Test',
+            '09:57:14 FSCMDB - 26-139<DC3>': '09:57:14 FSCMDB - 26-139',
+            'RFS DAILY P': 'RFS DAILY P',
+            '24 December 2026 09:44:29 SHDO - 26-139351 - Grass - '
+            'EXETER (NSW),2579 - [150.3010,-34.6065]<NUL>':
+                'SHDO - 26-139351 - Grass - EXETER (NSW),2579 - '
+                '[150.3010,-34.6065]'}
+        for alpha, expected in real.items():
+            self.assertEqual(text(alpha, drop_garbled=True), expected)
+        # Off by default: as legacy.
+        self.assertEqual(text('24 Decem'), '24 Decem')
+        self.assertEqual(text('AB<DC3>CD<EOT>'), 'AB<DC3>CD')
+
     def test_bad_lines_do_not_crash(self):
         parser = reader.Parser()
         for line in ('POCSAG512: Address: 123', 'FLEX: no address',
@@ -263,6 +295,24 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(texts, ['FILTERED PAGE'])
         self.assertTrue(self.args('sox').endswith(' lowpass 600'))
+
+    def test_limit(self):
+        self.fake('sox', 'cat')
+        result, _ = self.run_reader(PAGERMON_LOWPASS='300',
+                                    PAGERMON_LIMIT='20')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.args('sox').endswith(' gain 20 lowpass 300'))
+
+    def test_bad_limit(self):
+        self.fake('sox', 'cat')
+        for env in ({'PAGERMON_LIMIT': '20'},
+                    {'PAGERMON_LIMIT': '-5', 'PAGERMON_LOWPASS': '300'},
+                    {'PAGERMON_LIMIT': '20 vol 2', 'PAGERMON_LOWPASS': '300'},
+                    {'PAGERMON_LIMIT': '0', 'PAGERMON_LOWPASS': '300'}):
+            result, _ = self.run_reader(**env)
+            self.assertEqual(result.returncode, 1, env)
+            self.assertIn('PAGERMON_LIMIT', result.stderr)
+            self.assertIsNone(self.args('rtl_fm'))
 
     def test_filter_without_sox(self):
         result, texts = self.run_reader(PAGERMON_LOWPASS='600')

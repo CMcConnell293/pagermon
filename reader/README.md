@@ -72,10 +72,13 @@ If the signal is there but pages are missed, set these in
 `sudo systemctl restart pagermon-reader`:
 
 ```
-PAGERMON_RTL_FM_ARGS=-g 28 -E dc -F 0 -l 0 -A fast
+PAGERMON_RTL_FM_ARGS=-g 20 -E dc -F 0 -l 0 -A fast
 PAGERMON_PROTOCOLS=-b2 -p -a POCSAG512
 PAGERMON_LOWPASS=300
+PAGERMON_LIMIT=20
 ```
+
+With `-p`, also set `"dropGarbled": true` in `config.json`.
 
 - **`PAGERMON_LOWPASS`** (Hz, needs `sox`) filters the audio before
   `multimon-ng`. Noise spikes cause more bit errors than `-b1` can
@@ -84,19 +87,27 @@ PAGERMON_LOWPASS=300
   the filter, 5 and 7 with 600, 5 and 10 with 300. 300 is for 512 baud.
   For 1200 baud try a higher value, for example 700 (not tested).
   Not set: no filter.
+- **`PAGERMON_LIMIT`** (dB, only with `PAGERMON_LOWPASS`) amplifies the
+  audio before the filter, so that the spikes are clipped. It made 2 of 3
+  weak pages readable that the filter alone lost, and lost none in four
+  other recordings. Not set: off.
 - **`-b2`** in `PAGERMON_PROTOCOLS` corrects 2 bit errors in each code
   word. It replaces the built-in `-b1` (the last `-b` wins). It decoded a
   weak page that `-b1` lost.
 - **`-p`** also prints pages that do not end cleanly. When a transmitter
   stops directly after a full-length page (160 characters), `multimon-ng`
   reads noise as the end and drops the complete page. This can happen to
-  the last page of each transmission. Side effect: a page can have wrong
-  characters at the end, or be cut short. Lines with `Address: -` are
-  noise; the reader ignores them.
+  the last page of each transmission. Side effects: a page can have wrong
+  characters at the end, or be cut short, and noise can look like a page
+  with a false capcode.
+- **`dropGarbled`** (`config.json`, default false) skips that noise: text
+  with fewer than 4 readable characters, more than 15 % unreadable
+  characters, only a cut time stamp, or a short piece that is damaged in
+  the middle. A page that is cut short but readable is still sent.
 - Two transmitters on one frequency, received at similar strength, also
   cause such spikes. More gain does not help then; the filter does.
 - **`-g`** sets a fixed gain. Without it, `rtl_fm` uses automatic gain.
-  Too much gain overloads the dongle. Try some values between 20 and 40.
+  Too much gain overloads the dongle. Try some values between 12 and 40.
 - **`-l 0`** turns the squelch off, so it cannot cut a weak page.
 
 ## Spool

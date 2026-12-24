@@ -19,6 +19,8 @@ Config (JSON, same keys as legacy client/config/config.json):
     identifier        Source name sent with each page
     sendFunctionCode  Add the POCSAG function code to the address
     useTimestamp      Use a time stamp found in the page (default true)
+    dropGarbled       Skip unreadable POCSAG text (default false). Use it
+                      with multimon-ng -p, which also prints noise.
 """
 
 import argparse
@@ -56,6 +58,13 @@ TEXT_STAMP_TEST = re.compile(r'\d{2} \w+ \d{4} \d{2}:\d{2}:\d{2}', _A)
 TEXT_STAMP = re.compile(r'\d+ \w+ \d+ \d{2}:\d{2}:\d{2}', _A)
 ISO_STAMP = re.compile(r'\d+-\d+-\d+ \d{2}:\d{2}:\d{2}', _A)
 CONTROL_TOKEN = re.compile(r'<[A-Za-z]{3}>', _A)
+# For dropGarbled: every control name of multimon-ng, also <EM> and <DC3>.
+ANY_CONTROL = re.compile(r'<(?:[A-Z]{2,3}|DC[1-4])>', _A)
+END_PADDING = re.compile(r'(?:<(?:NUL|EOT|ETX|ETB)>)+$', _A)
+END_CONTROL = re.compile(r'(?:<(?:[A-Z]{2,3}|DC[1-4])>)+$', _A)
+READABLE = re.compile(r'''[A-Za-z0-9 .,:;/()\[\]ÄÜ'&@#+=?!%*"_$-]''', _A)
+# Only the start of a time stamp: '24', '24 Decem', '24 December 2026 11:'
+CUT_STAMP = re.compile(r'\d{1,2}(?: [A-Z][a-z]*(?: [\d: ]*)?)?', _A)
 FLEX_RE = re.compile(r'FLEX[:|]', _A)
 FLEX_ADDRESS_RE = re.compile(r'FLEX[:|] ?.*?[\[|](\d*?)[\]| ]', _A)
 FLEX_TEXT_STAMP = re.compile(
@@ -108,14 +117,30 @@ def clean_text(text):
         'Ä', '[').replace('Ü', ']')
 
 
+def is_garbled(text):
+    """True for noise and for pieces with no usable text."""
+    text = END_PADDING.sub('', text)
+    controls = len(ANY_CONTROL.findall(text))
+    plain = ANY_CONTROL.sub('', text)
+    bad = controls + len(plain) - len(READABLE.findall(plain))
+    if len(plain.strip()) < 4 or CUT_STAMP.fullmatch(plain.strip()):
+        return True
+    if bad > 0.15 * (controls + len(plain)):
+        return True
+    # A short piece that is damaged in the middle.
+    return bool(len(plain) < 30 and
+                ANY_CONTROL.search(END_CONTROL.sub('', text)))
+
+
 class Parser(object):
     """Turns multimon-ng lines into pages (dicts for the server)."""
 
     def __init__(self, identifier='', send_function_code=False,
-                 use_timestamp=True):
+                 use_timestamp=True, drop_garbled=False):
         self.identifier = identifier
         self.send_function_code = send_function_code
         self.use_timestamp = use_timestamp
+        self.drop_garbled = drop_garbled
         self.fragments = {}
 
     def parse(self, line, now=None):
@@ -144,6 +169,10 @@ class Parser(object):
         stamp = None
         if 'Alpha:' in line:
             message = ALPHA_RE.search(line).group(1).strip()
+            if self.drop_garbled:
+                if is_garbled(message):
+                    return address, None, None
+                message = ANY_CONTROL.sub('', message)
             if self.use_timestamp:
                 message, stamp = self._strip_stamp(message)
             return address, clean_text(message).strip(), stamp
@@ -326,7 +355,8 @@ def main(argv=None):
     pages = Parser(identifier=str(config.get('identifier') or ''),
                    send_function_code=bool(config.get('sendFunctionCode')),
                    use_timestamp=True if use_timestamp is None
-                   else bool(use_timestamp))
+                   else bool(use_timestamp),
+                   drop_garbled=bool(config.get('dropGarbled')))
     spool = Spool(args.spool_dir)
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *a: stop.set())
