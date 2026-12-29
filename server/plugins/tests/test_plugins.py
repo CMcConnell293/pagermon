@@ -145,6 +145,37 @@ class BeforePluginTests(PluginTestCase):
         self.assertEqual(self.post('loop', UUID='me'), 'Ignoring filtered')
         self.assertEqual(self.server.requests, [])
 
+    def test_message_repeat_only_source(self):
+        self.enable('MessageRepeat', repeatURI=self.server.url,
+                    repeatUUID='me', repeatSource=' Own RX ')
+        # Other sources are stored, but not forwarded.
+        for source in ('Friend', 'own rx', 'Own RX 2', ''):
+            self.assertTrue(
+                self.post('from %r' % source, source=source).isdigit())
+        self.assertEqual(self.server.requests, [])
+        self.assertTrue(self.post('own page', source='Own RX').isdigit())
+        self.assertEqual(len(self.server.requests), 1)
+        self.assertEqual(self.server.json()['message'], 'own page')
+
+    def test_message_repeat_only_source_own_page_returns(self):
+        """Two servers repeat to each other. The other server keeps the
+        source and sets its own UUID. With no duplicate filter, our page
+        must be stored, but not forwarded again."""
+        settings_store.set_value('messages.duplicateFiltering', False)
+        self.enable('MessageRepeat', repeatURI=self.server.url,
+                    repeatUUID='me', repeatSource='Own RX')
+        self.post('own page', source='Own RX')
+        self.assertTrue(self.post('own page', source='Own RX',
+                                  UUID='friend').isdigit())
+        self.assertEqual(len(self.server.requests), 1)
+
+    def test_message_repeat_empty_source_forwards_all(self):
+        self.enable('MessageRepeat', repeatURI=self.server.url,
+                    repeatUUID='me', repeatSource='  ')
+        self.post('one', source='Own RX')
+        self.post('two', source='Friend', UUID='friend')
+        self.assertEqual(len(self.server.requests), 2)
+
 
 class WebhookTests(PluginTestCase):
 

@@ -50,7 +50,7 @@ switch, an optional label, and its own section on each alias page.
 |--------|-----------------|-----------|-------|
 | Filter | 4 regex rules | — | JS regex syntax is translated (named groups). |
 | RegexReplace | regex, replacement | — | First match only, as legacy. `$1`, `$&`, `$<name>` work. |
-| MessageRepeat | URL, API key, UUID | — | Forwards stored messages only. A message with our own UUID is ignored (loop rule). |
+| MessageRepeat | URL, API key, UUID, only repeat this source | — | Forwards stored messages only. A message with our own UUID is ignored (loop rule). If two servers repeat to each other, set "Only repeat this source" to the identifier of your own reader: pages with a different source, or that another server repeated to you, are not forwarded. |
 | SimpleWebhook | URL, filter mode, fields | enable | JSON body. |
 | AdvancedWebhook | URL, content type, filter mode, template | enable | `/field/` markers. JSON-escaped when the content type has `json`. |
 | Gotify | URL, app key | enable, priority | |

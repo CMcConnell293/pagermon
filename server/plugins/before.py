@@ -95,6 +95,12 @@ class MessageRepeat(Plugin):
     Now the forward runs after commit, so duplicates and filtered pages
     are not forwarded. Loop rule as legacy: a message that arrives with
     our own UUID is ignored.
+
+    With repeatSource, only pages from our own receiver are forwarded:
+    the source must match, and the page must have no UUID. A page with a
+    UUID came from another server's MessageRepeat. That server keeps the
+    source, so without the UUID check our own page could return and be
+    forwarded again.
     """
     name = 'MessageRepeat'
     scope = 'before'
@@ -112,6 +118,12 @@ class MessageRepeat(Plugin):
          'type': 'text', 'required': True,
          'description': 'This is used to stop messages entering a loop - '
                         'You can enter any random text here'},
+        {'name': 'repeatSource', 'label': 'Only repeat this source',
+         'type': 'text',
+         'description': 'Forward only pages that your own receiver sends '
+                        'with this source name (exact text). Pages that '
+                        'another server repeated to you are not forwarded. '
+                        'Leave empty to forward all pages'},
     ]
 
     def run(self, ctx, config):
@@ -124,6 +136,12 @@ class MessageRepeat(Plugin):
         elif ctx.data.get('UUID') == uuid:
             log.info('MessageRepeat: Loop detected - Message not forwarded')
             ctx.ignore = True
+            return
+        source = str(config.get('repeatSource') or '').strip()
+        if source and (ctx.data['source'].strip() != source or
+                       ctx.data.get('UUID')):
+            log.debug('MessageRepeat: Not from source %r - Message not '
+                      'forwarded', source)
             return
         key = config.get('repeatAPIKEY') or ''
 
