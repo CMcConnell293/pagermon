@@ -1,4 +1,4 @@
-# Unreleased
+# 1.0.5 - 2026-12-30
 * New: MessageRepeat setting "Only repeat this source" (default: empty, forward all). Forwards only pages from your own receiver, so two servers can repeat to each other without a loop
 
 # 1.0.4 - 2026-12-20
