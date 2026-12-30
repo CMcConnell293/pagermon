@@ -30,7 +30,7 @@ class BeforeContext(object):
         self.data = data
         self.ignore = False
         self.alias_id = None
-        self.on_store = []   # list of (name, callable(row))
+        self.on_store = []   # list of (name, callable(row), delay seconds)
 
 
 class Plugin(object):

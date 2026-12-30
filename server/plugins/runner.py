@@ -5,7 +5,8 @@ on_store work run on a bounded thread pool after the transaction
 commits. A failing plugin is logged; it never stops the other plugins
 or the ingest.
 
-Known limit (D7): work in the pool queue is lost if the process stops.
+Known limit (D7): work in the pool queue, or in a delay, is lost if the
+process stops.
 """
 
 import json
@@ -165,19 +166,32 @@ def after_commit(message_id, on_store=()):
     row = message_snapshot(message_id)
     if row is None:
         return
-    jobs = [(key, _bind(plugin, key, conf))
+    jobs = [(key, _bind(plugin, key, conf), 0)
             for plugin, key, conf in _enabled_after()]
     jobs.extend(on_store)
-    for name, job in jobs:
+    for name, job, delay in jobs:
         if not _pending.acquire(blocking=False):
             log.error('Plugin queue full (%d); %s for message %s dropped',
                       MAX_PENDING, name, message_id)
             continue
-        try:
-            get_executor().submit(_run_job, name, job, dict(row))
-        except RuntimeError:
-            _pending.release()
-            log.exception('Plugin pool is shut down; %s dropped', name)
+        if delay > 0:
+            # The timer waits, not a pool worker, so other plugins are not
+            # held up. The job keeps its queue slot, so the number of
+            # timers has a limit (MAX_PENDING).
+            timer = threading.Timer(delay, _submit, (name, job, dict(row)))
+            timer.daemon = True
+            timer.start()
+        else:
+            _submit(name, job, dict(row))
+
+
+def _submit(name, job, row):
+    """Give a job to the pool. The caller holds a _pending slot."""
+    try:
+        get_executor().submit(_run_job, name, job, row)
+    except RuntimeError:
+        _pending.release()
+        log.exception('Plugin pool is shut down; %s dropped', name)
 
 
 def _bind(plugin, key, conf):

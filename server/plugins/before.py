@@ -5,6 +5,7 @@ so ignored pages are not changed or forwarded; RegexReplace next, so
 the changed text is what is stored and forwarded.
 """
 
+import math
 import re
 
 from plugins import http
@@ -88,6 +89,29 @@ class RegexReplace(Plugin):
                               % (pattern, err))
 
 
+MAX_REPEAT_DELAY = 30.0
+
+
+def _repeat_delay(value):
+    """Seconds to wait before a repeat: 0 to MAX_REPEAT_DELAY. A bad value
+    is logged and gives 0, so a config error never stops a page."""
+    text = str(value or '').strip()
+    if not text:
+        return 0.0
+    try:
+        delay = float(text)
+    except ValueError:
+        delay = math.nan
+    if not math.isfinite(delay) or delay < 0:
+        log.error('MessageRepeat: bad delay %r; no delay used', value)
+        return 0.0
+    if delay > MAX_REPEAT_DELAY:
+        log.warning('MessageRepeat: delay %r is too long; %d s used',
+                    value, MAX_REPEAT_DELAY)
+        return MAX_REPEAT_DELAY
+    return delay
+
+
 class MessageRepeat(Plugin):
     """Forward stored messages to another PagerMon server.
 
@@ -101,6 +125,11 @@ class MessageRepeat(Plugin):
     UUID came from another server's MessageRepeat. That server keeps the
     source, so without the UUID check our own page could return and be
     forwarded again.
+
+    With repeatDelay, the forward waits. A legacy server can store two
+    copies of a page that arrive within a few milliseconds. The delay
+    lets that server store the copy from its own receiver first, so its
+    duplicate check finds the page and drops our copy.
     """
     name = 'MessageRepeat'
     scope = 'before'
@@ -124,6 +153,12 @@ class MessageRepeat(Plugin):
                         'with this source name (exact text). Pages that '
                         'another server repeated to you are not forwarded. '
                         'Leave empty to forward all pages'},
+        {'name': 'repeatDelay', 'label': 'Delay (seconds)',
+         'type': 'text',
+         'description': 'Wait this long before the page is forwarded '
+                        '(0 to 30). Use 2 if the other server has its own '
+                        'receiver and stores your copy as a duplicate. '
+                        'Leave empty for no delay'},
     ]
 
     def run(self, ctx, config):
@@ -154,4 +189,5 @@ class MessageRepeat(Plugin):
                         'User-Agent': 'Pagermon - Message Repeat Plugin'})
             log.info('MessageRepeat: Message Sent')
 
-        ctx.on_store.append((self.name, forward))
+        ctx.on_store.append((self.name, forward,
+                             _repeat_delay(config.get('repeatDelay'))))

@@ -12,7 +12,7 @@ from django.test import Client, TestCase, override_settings
 from accounts.models import ApiKey
 from paging import settings_store
 from paging.models import Capcode, Message
-from plugins import after, http, runner
+from plugins import after, before, http, runner
 from plugins.base import PluginError
 from plugins.jsregex import compile_js, replace_first
 from plugins.tests.helpers import CaptureServer, SyncExecutor
@@ -175,6 +175,44 @@ class BeforePluginTests(PluginTestCase):
         self.post('one', source='Own RX')
         self.post('two', source='Friend', UUID='friend')
         self.assertEqual(len(self.server.requests), 2)
+
+    def wait_for_requests(self, count, timeout=5):
+        end = time.monotonic() + timeout
+        while len(self.server.requests) < count and time.monotonic() < end:
+            time.sleep(0.01)
+        self.assertEqual(len(self.server.requests), count)
+
+    def test_message_repeat_delay(self):
+        self.enable('MessageRepeat', repeatURI=self.server.url,
+                    repeatUUID='me', repeatDelay=' 0.3 ')
+        start = time.monotonic()
+        self.post(message='late', datetime=1700000000)
+        self.assertLess(time.monotonic() - start, 0.3)
+        self.assertEqual(self.server.requests, [])
+        self.wait_for_requests(1)
+        self.assertGreaterEqual(time.monotonic() - start, 0.3)
+        # The page keeps its own time; only the send is late.
+        self.assertEqual(self.server.json()['datetime'], 1700000000)
+
+    def test_message_repeat_delay_does_not_hold_other_plugins(self):
+        self.enable('MessageRepeat', repeatURI=self.server.url + '/repeat',
+                    repeatUUID='me', repeatDelay='0.3')
+        calls = []
+        slow = [('Other', calls.append, 0)] * 10
+        with mock.patch.object(threading, 'Timer') as timer:
+            ident = self.post(message='x')
+            runner.after_commit(int(ident), slow)
+        self.assertEqual(timer.call_count, 1)
+        self.assertEqual(len(calls), 10)
+        runner._pending.release()   # the mocked timer never runs its job
+
+    def test_message_repeat_delay_values(self):
+        for value, expected in ((None, 0), ('', 0), ('0', 0), ('2', 2),
+                                (2, 2), ('1.5', 1.5), ('99', 30)):
+            self.assertEqual(before._repeat_delay(value), expected)
+        for value in ('abc', '-1', 'nan', 'inf', '2s'):
+            with self.assertLogs('plugins', 'ERROR'):
+                self.assertEqual(before._repeat_delay(value), 0)
 
 
 class WebhookTests(PluginTestCase):

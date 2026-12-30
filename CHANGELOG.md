@@ -1,3 +1,6 @@
+# Unreleased
+* New: MessageRepeat setting "Delay (seconds)" (default: empty, no delay). The other server can store the copy from its own receiver first, so its duplicate filter drops the repeated copy
+
 # 1.0.5 - 2026-12-30
 * New: MessageRepeat setting "Only repeat this source" (default: empty, forward all). Forwards only pages from your own receiver, so two servers can repeat to each other without a loop
 
