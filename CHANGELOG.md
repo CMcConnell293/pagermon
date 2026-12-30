@@ -1,4 +1,4 @@
-# Unreleased
+# 1.0.6 - 2026-12-30
 * New: MessageRepeat setting "Delay (seconds)" (default: empty, no delay). The other server can store the copy from its own receiver first, so its duplicate filter drops the repeated copy
 
 # 1.0.5 - 2026-12-30
