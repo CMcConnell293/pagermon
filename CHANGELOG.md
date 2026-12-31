@@ -1,4 +1,4 @@
-# Unreleased
+# 1.0.7 - 2026-12-31
 * New: alias source (Aliases, **Alias Source**). A server can get its aliases from another PagerMon server and stay up to date (docs/ALIAS_SOURCE.md, D28). The source controls the name, agency, icon and color; the filter and the plugin settings stay local. Off by default
 * New: API key scope `aliases` (read the alias feed only) and `GET /api/aliasFeed`
 * Fix: Refresh Aliases no longer holds the database lock for the full time. On a large database, pages that arrived during a refresh could be lost (D29)
