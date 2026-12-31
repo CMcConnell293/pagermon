@@ -8,7 +8,7 @@ in as bound parameters.
 import math
 import re
 
-from django.db import connection
+from django.db import connection, transaction
 
 from paging import settings_store
 
@@ -19,13 +19,10 @@ SPECIFICITY = "REPLACE(address, '_', '%%')"
 MATCH_CAPCODE_SQL = (
     'SELECT id, ignore FROM capcodes WHERE %%s LIKE address '
     'ORDER BY %s DESC, id ASC LIMIT 1' % SPECIFICITY)
-REFRESH_ALIASES_SQL = (
-    'UPDATE messages SET alias_id = (%(sub)s) '
-    'WHERE alias_id IS NOT (%(sub)s)' % {
-        'sub': ('SELECT c.id FROM capcodes c '
-                'WHERE messages.address LIKE c.address '
-                "ORDER BY REPLACE(c.address, '_', '%%') DESC, c.id ASC "
-                'LIMIT 1')})
+MATCH_AMONG_SQL = (
+    'SELECT id FROM capcodes '
+    'WHERE id IN (SELECT value FROM json_each(%%s)) AND %%s LIKE address '
+    'ORDER BY %s DESC, id ASC LIMIT 1' % SPECIFICITY)
 
 SELECT_COLUMNS = (
     'm.id, m.address, m.message, m.source, m.timestamp, m.alias_id, '
@@ -51,12 +48,55 @@ def match_capcode(address):
     return row[0], bool(row[1])
 
 
-def refresh_aliases():
-    """Link every message to its best capcode. Return the rows changed."""
+def match_among(address, capcode_ids_json):
+    """As match_capcode, but only among a JSON list of capcode ids.
+    Returns a capcode id or None."""
     with connection.cursor() as cursor:
-        # An empty params list makes Django turn '%%' into '%'.
-        cursor.execute(REFRESH_ALIASES_SQL, [])
-        return cursor.rowcount
+        cursor.execute(MATCH_AMONG_SQL, [capcode_ids_json, address])
+        row = cursor.fetchone()
+    return row[0] if row else None
+
+
+def refresh_aliases():
+    """The admin action "Refresh Aliases". Return the rows changed.
+
+    The flag is cleared first: an alias change during the work sets it
+    again, and the admin pages then still offer the refresh.
+    """
+    settings_store.set_value('aliases.refreshRequired', False)
+    try:
+        return relink_messages()
+    except Exception:
+        settings_store.set_value('aliases.refreshRequired', True)
+        raise
+
+
+def relink_messages():
+    """Link every message to its best capcode. Return the rows changed.
+
+    Many short transactions, not one UPDATE as legacy: one UPDATE holds
+    the write lock until every message is checked, so on a large database
+    ingest can time out and lose pages (D29). Here there is one match per
+    address, and a lock only to change the rows of one address.
+    """
+    with connection.cursor() as cursor:
+        cursor.execute('SELECT DISTINCT address, alias_id FROM messages')
+        pairs = cursor.fetchall()
+    changed = 0
+    best = {}
+    for address, alias_id in pairs:
+        if address not in best:
+            best[address] = match_capcode(address)[0]
+        if best[address] == alias_id:
+            continue
+        with transaction.atomic(), connection.cursor() as cursor:
+            # Match again: an admin can change aliases between the reads.
+            now_best = match_capcode(address)[0]
+            cursor.execute('UPDATE messages SET alias_id = %s WHERE '
+                           'address = %s AND alias_id IS NOT %s',
+                           [now_best, address, now_best])
+            changed += cursor.rowcount
+    return changed
 
 
 # -- request parameters ----------------------------------------------------

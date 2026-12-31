@@ -1,7 +1,7 @@
 """Forms for the admin pages (aliases, users)."""
 
 import json
-import re
+import urllib.parse
 
 from django import forms
 from django.contrib.auth import password_validation
@@ -9,13 +9,10 @@ from django.contrib.auth.forms import SetPasswordForm
 
 from accounts.forms import BootstrapMixin
 from accounts.models import User
-from paging import settings_store
-from paging.models import Capcode
+from paging import alias_source, settings_store
+from paging.alias_source import COLOUR_RE, ICON_RE
+from paging.models import AliasSource, Capcode
 from plugins import runner
-
-# '#rgb', '#rrggbb' or a CSS colour name (legacy data has names: 'red').
-COLOUR_RE = re.compile(r'^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|[a-zA-Z]{3,20})$')
-ICON_RE = re.compile(r'^[a-z0-9-]{1,50}$')
 
 
 def plugin_field_name(key, item):
@@ -46,6 +43,11 @@ class AliasForm(BootstrapMixin, forms.ModelForm):
         self.fields['agency'].widget = forms.TextInput()
         self.fields['alias'].widget = forms.TextInput()
         self.fields['color'].widget = forms.TextInput()
+        if self.instance.from_source:
+            # The alias source controls these; posted values are not used.
+            for name in ('address',) + alias_source.FIELDS:
+                self.fields[name].disabled = True
+                self.fields[name].required = False
         self.plugin_sections = []
         # An import must not reset the per-alias plugin settings.
         enabled = {} if for_import else settings_store.get('plugins')
@@ -98,6 +100,8 @@ class AliasForm(BootstrapMixin, forms.ModelForm):
 
     def clean_address(self):
         address = self.cleaned_data['address'].strip()
+        if self.instance.from_source:
+            return address
         clash = Capcode.objects.filter(address=address)
         if self.instance.pk:
             clash = clash.exclude(pk=self.instance.pk)
@@ -138,9 +142,89 @@ class AliasForm(BootstrapMixin, forms.ModelForm):
             conf[key] = values
         capcode.pluginconf = conf
         if commit:
-            capcode.save()
-            settings_store.set_value('aliases.refreshRequired', True)
+            self.write(capcode)
+            alias_source.aliases_changed()
         return capcode
+
+    def write(self, capcode):
+        """Save only the fields of this form. A sync can change the other
+        fields between the read and the save."""
+        if capcode.pk is None:
+            capcode.save()
+            return
+        fields = ['ignore', 'pluginconf']
+        if not capcode.from_source:
+            fields += ['address'] + list(alias_source.FIELDS)
+            if 'address' in self.changed_data:
+                # What the source sent was for the old address.
+                capcode.source_data = None
+                fields.append('source_data')
+        capcode.save(update_fields=fields)
+
+
+class AliasSourceForm(BootstrapMixin, forms.ModelForm):
+    """The server that this server gets aliases from (D28)."""
+
+    apikey = forms.CharField(
+        label='API key', max_length=200, required=False,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
+    interval = forms.IntegerField(label='Check every (minutes)',
+                                  min_value=1, max_value=1440, initial=5)
+
+    class Meta:
+        model = AliasSource
+        fields = ['url', 'apikey', 'interval', 'enabled']
+        labels = {'url': 'Source server URL', 'enabled': 'Enable'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.old_url = self.instance.url
+        self.old_key = self.instance.apikey
+        self.style_fields()
+        self.fields['enabled'].widget.attrs.pop('class', None)
+
+    def clean_url(self):
+        url = self.cleaned_data['url'].strip().rstrip('/')
+        try:
+            parts = urllib.parse.urlsplit(url)
+            port_ok = parts.port is None or parts.port > 0
+        except ValueError:
+            parts, port_ok = None, False
+        if not port_ok or parts.scheme not in ('http', 'https') or \
+                not parts.hostname or parts.username or parts.query or \
+                parts.fragment or not url.isascii() or \
+                any(c <= ' ' for c in url):
+            raise forms.ValidationError(
+                'Use the address of the other server, for example '
+                'https://pager.example.org')
+        return url
+
+    def clean_apikey(self):
+        key = self.cleaned_data['apikey'].strip()
+        if not key.isascii() or not (key + 'x').isprintable() or ' ' in key:
+            raise forms.ValidationError('This is not an API key.')
+        return key
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get('apikey') and 'apikey' not in self.errors:
+            # An empty field keeps the key, but not for another server.
+            if self.old_key and cleaned.get('url') == self.old_url:
+                cleaned['apikey'] = self.old_key
+            else:
+                self.add_error('apikey', 'Enter the API key of the source '
+                                         'server.')
+        return cleaned
+
+    def save(self, commit=True):
+        source = super().save(commit=False)
+        source.pk = AliasSource.PK
+        # Start again with the full list, and stop a run that is active.
+        source.etag = source.token = source.last_error = ''
+        source.next_check = 0
+        if commit:
+            source.save()
+        return source
 
 
 class UserAdminForm(BootstrapMixin, forms.ModelForm):

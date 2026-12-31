@@ -13,6 +13,16 @@
     <form method="post" class="form-horizontal" id="pm-alias-detail">
       {% csrf_token %}
       {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% if alias.from_source and alias.source_data %}
+      <div class="alert alert-info">This alias comes from the alias source. Change the address, agency, icon, color and alias at the source. The filter and the plugins are yours.
+        <button type="submit" form="pm-alias-owner" class="btn btn-sm btn-default">Make Local</button></div>
+      {% elif alias.from_source %}
+      <div class="alert alert-warning">The alias source removed this alias. Delete it, or make it local to keep and edit it.
+        <button type="submit" form="pm-alias-owner" class="btn btn-sm btn-default">Make Local</button></div>
+      {% elif alias.source_data %}
+      <div class="alert alert-warning">This alias is local. The alias source has the same address with: {{ alias.source_data.alias }} ({{ alias.source_data.agency|default:'no agency' }}, {{ alias.source_data.icon }}, {{ alias.source_data.color }}).
+        <button type="submit" form="pm-alias-owner" class="btn btn-sm btn-default">Use Source</button></div>
+      {% endif %}
       <h5>Alias Details</h5>
       <p>Aliases are ordered so that the closest match takes precedence.<br />
       Aliases with a full 7 digit capcode will be used first, followed by those with one wildcard, and so on.<br />
@@ -36,7 +46,7 @@
         <div class="col-xs-8 col-sm-9">
           <div class="input-group">
             {{ form.agency.as_widget }}
-            <span class="input-group-addon"><button type="button" class="btn btn-default" data-pm-open="#pm-template-modal">TEMPLATES</button></span>
+            {% if not alias.from_source %}<span class="input-group-addon"><button type="button" class="btn btn-default" data-pm-open="#pm-template-modal">TEMPLATES</button></span>{% endif %}
           </div>
           <span class="help-block">Agency or a high level group for aliases.</span>
           {% for error in form.agency.errors %}<span class="text-danger pull-left">{{ error }}</span>{% endfor %}
@@ -51,7 +61,7 @@
               <span class="fa-stack fa-lg fa-fw" id="pm-icon-preview"><i class="fa fa-circle fa-stack-2x"></i><i class="fa fa-question fa-stack-1x fa-inverse"></i></span>
             </span>
             {{ form.icon.as_widget }}
-            <span class="input-group-addon"><button type="button" class="btn btn-default" data-pm-open="#pm-icon-modal">PICK</button></span>
+            {% if not alias.from_source %}<span class="input-group-addon"><button type="button" class="btn btn-default" data-pm-open="#pm-icon-modal">PICK</button></span>{% endif %}
           </div>
           <span class="help-block">Fontawesome icon to display with the alias.</span>
           {% for error in form.icon.errors %}<span class="text-danger pull-left">{{ error }}</span>{% endfor %}
@@ -108,12 +118,13 @@
       {% endfor %}
 
       <div class="btn-group-vertical" id="buttons-aliasDetail">
-        {% if alias %}<button type="submit" form="pm-alias-delete" class="btn btn-danger">Delete</button>{% endif %}
+        {% if alias and not synced %}<button type="submit" form="pm-alias-delete" class="btn btn-danger">Delete</button>{% endif %}
         <a href="{% if alias %}/admin/aliases/{{ alias.id }}{% else %}/admin/aliases/new{% endif %}" class="btn btn-warning">Reset</a>
         <button type="submit" class="btn btn-success">Save</button>
       </div>
     </form>
-    {% if alias %}<form method="post" action="/admin/aliases/{{ alias.id }}/delete" id="pm-alias-delete" class="hidden" data-pm-confirm="Delete this alias?">{% csrf_token %}</form>{% endif %}
+    {% if alias %}<form method="post" action="/admin/aliases/{{ alias.id }}/delete" id="pm-alias-delete" class="hidden" data-pm-confirm="Delete this alias?">{% csrf_token %}</form>
+    {% if alias.from_source or alias.source_data %}<form method="post" action="/admin/aliases/{{ alias.id }}/owner" id="pm-alias-owner" class="hidden">{% csrf_token %}<input type="hidden" name="owner" value="{% if alias.from_source %}local{% else %}source{% endif %}"></form>{% endif %}{% endif %}
   </div>
 </div>
 

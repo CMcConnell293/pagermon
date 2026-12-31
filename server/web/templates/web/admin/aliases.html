@@ -39,6 +39,7 @@
           <th class="text-center">Agency</th>
           <th class="text-center">Filter</th>
           <th class="text-center">Alias</th>
+          {% if source %}<th class="text-center">Source</th>{% endif %}
           <th class="text-center">Show messages</th>
         </tr>
       </thead>
@@ -56,6 +57,7 @@
           <td class="shrink"><strong>{{ alias.agency|default:'' }}</strong></td>
           <td class="shrink">{% if alias.ignore %}<i class="fa fa-exclamation-circle text-danger"></i>{% else %}<i class="fa fa-circle text-success"></i>{% endif %}</td>
           <td class="expand clickable-td pm-link-cell" data-pm-href="/admin/aliases/{{ alias.id }}">{{ alias.alias }}</td>
+          {% if source %}<td class="shrink">{% if alias.from_source and alias.source_data %}source{% elif alias.from_source %}<span class="text-danger">removed at source</span>{% elif alias.source_data %}<span class="text-warning">local; source: {{ alias.source_data.alias }}</span>{% else %}local{% endif %}</td>{% endif %}
           <td class="shrink clickable-td" data-pm-href="/?alias={{ alias.id }}"><i class="glyphicon glyphicon-filter"></i></td>
         </tr>
       {% endfor %}
@@ -68,13 +70,16 @@
 <div class="btn-group-vertical" id="buttons-functions">
   <button type="button" class="btn btn-success" data-pm-open="#pm-import-modal">Import Aliases</button>
   <a href="/admin/aliases/export" class="btn btn-success">Export Aliases</a>
+  <a href="/admin/aliases/source" class="btn btn-success">Alias Source</a>
 </div>
 <div class="btn-group-vertical" id="buttons-management">
   <button type="submit" form="pm-alias-form" class="btn btn-danger" data-pm-needs-selection disabled>Delete Selected</button>
+  {% if source %}<button type="button" class="btn btn-warning" data-pm-needs-selection data-pm-send-selection="#pm-use-source-form" disabled>Use Source for Selected</button>{% endif %}
   {% if refresh_required %}<button type="submit" form="pm-refresh-form" class="btn btn-warning">Refresh Aliases</button>{% endif %}
   <a class="btn btn-success" href="/admin/aliases/new">Add New</a>
 </div>
 <form method="post" action="/admin/aliases/refresh" id="pm-refresh-form" class="hidden">{% csrf_token %}</form>
+{% if source %}<form method="post" action="/admin/aliases/use-source" id="pm-use-source-form" class="hidden" data-pm-confirm="Replace the name, agency, icon and color of the selected local aliases with those of the source? Aliases that the source does not have do not change.">{% csrf_token %}<span data-pm-selection></span></form>{% endif %}
 
 <div class="modal fade" tabindex="-1" role="dialog" aria-hidden="true" id="pm-import-modal">
   <div class="modal-dialog">

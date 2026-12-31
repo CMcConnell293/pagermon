@@ -8,7 +8,9 @@ Legacy rules (legacy/server/middleware/authhelper.js), kept here:
   full rows in HideCapcode mode.
 
 Changes from legacy:
-- API keys have a scope. An 'ingest' key may only POST messages.
+- API keys have a scope. An 'ingest' key may only POST messages. An
+  'aliases' key may only read the alias feed (D28); for messages it is
+  the same as no key.
 - A session POST must pass the CSRF check. An API key request does not
   use cookies, so it has no CSRF check.
 - A valid API key is used even when apiSecurity is off (legacy ignored
@@ -25,7 +27,11 @@ ANON = 'anon'
 USER = 'user'
 ADMIN = 'admin'
 KEY_INGEST = 'key_ingest'
+KEY_ALIASES = 'key_aliases'
 KEY_ADMIN = 'key_admin'
+KEY_KINDS = {ApiKey.SCOPE_INGEST: KEY_INGEST,
+             ApiKey.SCOPE_ALIASES: KEY_ALIASES,
+             ApiKey.SCOPE_ADMIN: KEY_ADMIN}
 
 # Legacy passport error body; clients may read it.
 UNAUTHORIZED_BODY = {'error': {'name': 'AuthenticationError',
@@ -47,7 +53,7 @@ class Viewer(object):
     @property
     def sees_hidden_fields(self):
         """HideCapcode mode hides address from anon and plain users."""
-        return self.kind not in (ANON, USER)
+        return self.kind not in (ANON, USER, KEY_ALIASES)
 
     @property
     def is_pdw_admin(self):
@@ -61,6 +67,10 @@ class Viewer(object):
     @property
     def may_ingest(self):
         return self.kind in (ADMIN, KEY_INGEST, KEY_ADMIN)
+
+    @property
+    def may_read_aliases(self):
+        return self.kind in (ADMIN, KEY_ALIASES, KEY_ADMIN)
 
     @property
     def may_admin(self):
@@ -77,9 +87,8 @@ def get_viewer(request):
     if raw_key:
         key = ApiKey.objects.authenticate(raw_key)
         if key is not None:
-            kind = KEY_ADMIN if key.scope == ApiKey.SCOPE_ADMIN \
-                else KEY_INGEST
-            return Viewer(kind, key=key)
+            # An unknown scope gets no rights.
+            return Viewer(KEY_KINDS.get(key.scope, ANON), key=key)
         return Viewer(ANON)
     user = request.user
     if user.is_authenticated and user.is_active:
