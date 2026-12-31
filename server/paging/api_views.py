@@ -211,7 +211,6 @@ def capcode_refresh(request):
     if error:
         return error
     changed = queries.refresh_aliases()
-    settings_store.set_value('aliases.refreshRequired', False)
     log.info('Alias refresh: %d messages changed', changed)
     return JsonResponse({'status': 'ok'})
 

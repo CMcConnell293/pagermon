@@ -288,22 +288,57 @@ class StoreTests(StoreCase):
         self.assertEqual(addresses, ['2'])
 
 
+# Legacy: one statement. Slow, but the reference for the result (C3).
+REFERENCE_SQL = (
+    'UPDATE messages SET alias_id = (%(sub)s) '
+    'WHERE alias_id IS NOT (%(sub)s)' % {
+        'sub': ('SELECT c.id FROM capcodes c '
+                'WHERE messages.address LIKE c.address '
+                "ORDER BY REPLACE(c.address, '_', '%%') DESC, c.id ASC "
+                'LIMIT 1')})
+
+
+def reference_changes():
+    with connection.cursor() as cursor:
+        cursor.execute(REFERENCE_SQL, [])
+        return cursor.rowcount
+
+
 class RelinkTests(TestCase):
 
-    def test_same_result_as_refresh_aliases(self):
+    def test_same_result_as_the_legacy_sql(self):
         for address in ('1234567', '1234568', '1299999', '77', 'abc'):
             Message.objects.create(address=address, message='m', source='s',
                                    timestamp=1)
         for address in ('1234567', '12345__', '12%', '%8', 'ABC'):
             Capcode.objects.create(address=address, alias=address)
         self.assertEqual(queries.relink_messages(), 4)
-        ours = list(Message.objects.order_by('id').values_list('alias_id'))
-        self.assertEqual(queries.refresh_aliases(), 0)
-        self.assertEqual(ours, list(
-            Message.objects.order_by('id').values_list('alias_id')))
+        self.assertEqual(reference_changes(), 0)
         Capcode.objects.filter(address='1234567').delete()
         self.assertEqual(queries.relink_messages(), 1)
-        self.assertEqual(queries.refresh_aliases(), 0)
+        self.assertEqual(reference_changes(), 0)
+
+    def flag(self):
+        return settings_store.get('aliases.refreshRequired')
+
+    def test_refresh_clears_the_flag(self):
+        settings_store.set_value('aliases.refreshRequired', True)
+        queries.refresh_aliases()
+        self.assertIs(self.flag(), False)
+
+    def test_alias_change_during_a_refresh_keeps_the_flag(self):
+        with mock.patch.object(
+                queries, 'relink_messages',
+                side_effect=lambda: alias_source.aliases_changed()):
+            queries.refresh_aliases()
+        self.assertIs(self.flag(), True)
+
+    def test_failed_refresh_sets_the_flag(self):
+        with mock.patch.object(queries, 'relink_messages',
+                               side_effect=RuntimeError), \
+                self.assertRaises(RuntimeError):
+            queries.refresh_aliases()
+        self.assertIs(self.flag(), True)
 
 
 class RunTests(StoreCase):

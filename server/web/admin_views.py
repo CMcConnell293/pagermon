@@ -110,7 +110,6 @@ def aliases_delete(request):
 @require_POST
 def aliases_refresh(request):
     changed = queries.refresh_aliases()
-    settings_store.set_value('aliases.refreshRequired', False)
     log.info('Alias refresh: %d messages changed', changed)
     messages.success(request, 'Aliases refreshed: %d messages updated'
                      % changed)

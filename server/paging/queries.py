@@ -23,13 +23,6 @@ MATCH_AMONG_SQL = (
     'SELECT id FROM capcodes '
     'WHERE id IN (SELECT value FROM json_each(%%s)) AND %%s LIKE address '
     'ORDER BY %s DESC, id ASC LIMIT 1' % SPECIFICITY)
-REFRESH_ALIASES_SQL = (
-    'UPDATE messages SET alias_id = (%(sub)s) '
-    'WHERE alias_id IS NOT (%(sub)s)' % {
-        'sub': ('SELECT c.id FROM capcodes c '
-                'WHERE messages.address LIKE c.address '
-                "ORDER BY REPLACE(c.address, '_', '%%') DESC, c.id ASC "
-                'LIMIT 1')})
 
 SELECT_COLUMNS = (
     'm.id, m.address, m.message, m.source, m.timestamp, m.alias_id, '
@@ -65,20 +58,26 @@ def match_among(address, capcode_ids_json):
 
 
 def refresh_aliases():
-    """Link every message to its best capcode. Return the rows changed."""
-    with connection.cursor() as cursor:
-        # An empty params list makes Django turn '%%' into '%'.
-        cursor.execute(REFRESH_ALIASES_SQL, [])
-        return cursor.rowcount
+    """The admin action "Refresh Aliases". Return the rows changed.
+
+    The flag is cleared first: an alias change during the work sets it
+    again, and the admin pages then still offer the refresh.
+    """
+    settings_store.set_value('aliases.refreshRequired', False)
+    try:
+        return relink_messages()
+    except Exception:
+        settings_store.set_value('aliases.refreshRequired', True)
+        raise
 
 
 def relink_messages():
-    """As refresh_aliases, but in many short transactions.
+    """Link every message to its best capcode. Return the rows changed.
 
-    refresh_aliases holds the write lock until every message is checked,
-    so on a large database ingest can time out. This is for work without
-    an admin present: one match per address, and a lock only to change
-    the rows of one address.
+    Many short transactions, not one UPDATE as legacy: one UPDATE holds
+    the write lock until every message is checked, so on a large database
+    ingest can time out and lose pages (D29). Here there is one match per
+    address, and a lock only to change the rows of one address.
     """
     with connection.cursor() as cursor:
         cursor.execute('SELECT DISTINCT address, alias_id FROM messages')
