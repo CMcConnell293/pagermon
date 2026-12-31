@@ -84,11 +84,7 @@
 
   // Confirm before a destructive form is sent.
   var confirmed = null;
-  document.addEventListener('submit', function (event) {
-    var form = event.target;
-    var text = form.getAttribute('data-pm-confirm');
-    if (!text || confirmed === form) { return; }
-    event.preventDefault();
+  function askAndSend(form, text) {
     document.getElementById('pm-confirm-text').textContent = text;
     openModal('#pm-confirm-modal');
     var yes = document.getElementById('pm-confirm-yes');
@@ -99,7 +95,33 @@
       closeModal('#pm-confirm-modal');
       form.submit();
     });
+  }
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    var text = form.getAttribute('data-pm-confirm');
+    if (!text || confirmed === form) { return; }
+    event.preventDefault();
+    askAndSend(form, text);
   }, true);
+
+  // Send the selected rows with a second form (the table is in the
+  // "Delete Selected" form).
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-pm-send-selection]');
+    if (!button) { return; }
+    var form = document.querySelector(
+      button.getAttribute('data-pm-send-selection'));
+    var box = form.querySelector('[data-pm-selection]');
+    box.textContent = '';
+    all('[data-pm-select]:checked').forEach(function (selected) {
+      var input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = selected.name;
+      input.value = selected.value;
+      box.appendChild(input);
+    });
+    askAndSend(form, form.getAttribute('data-pm-confirm'));
+  });
 
   // -- alias detail page ----------------------------------------------------
 

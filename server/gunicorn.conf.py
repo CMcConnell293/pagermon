@@ -21,3 +21,10 @@ forwarded_allow_ips = os.environ.get('PAGERMON_FORWARDED_ALLOW_IPS',
 control_socket_disable = True
 # Do not log successful Docker health checks (every 30 s).
 logger_class = 'pagermon.gunicorn_logging.AccessLogger'
+
+
+def post_worker_init(worker):
+    """Each worker has the alias sync thread; a database claim lets only
+    one of them do each check (D28)."""
+    from paging import alias_scheduler
+    alias_scheduler.start()

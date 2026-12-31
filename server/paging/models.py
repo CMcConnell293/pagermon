@@ -21,6 +21,13 @@ class Capcode(models.Model):
     color = models.TextField(null=True, blank=True)
     pluginconf = models.JSONField(default=dict, blank=True)
     ignore = models.BooleanField(default=False)
+    # Alias source (D28). from_source: the source controls alias, agency,
+    # icon and color. source_data: these fields as the source sent them,
+    # None if the address is not in the source list.
+    #   False, None  local            False, data  local, source differs
+    #   True, data   synced           True, None   removed at the source
+    from_source = models.BooleanField(default=False)
+    source_data = models.JSONField(null=True, blank=True)
 
     class Meta:
         db_table = 'capcodes'
@@ -50,6 +57,46 @@ class Message(models.Model):
 
     def __str__(self):
         return '%s: %s' % (self.address, self.message[:40])
+
+
+class AliasSource(models.Model):
+    """The server this server gets aliases from (D28). One row, pk 1."""
+
+    PK = 1
+
+    url = models.CharField(max_length=500)
+    apikey = models.CharField(max_length=200)
+    interval = models.PositiveIntegerField(default=5)  # minutes
+    enabled = models.BooleanField(default=True)
+    # State. Times are Unix seconds; 0 is never / now due.
+    next_check = models.BigIntegerField(default=0)
+    last_check = models.BigIntegerField(default=0)
+    last_success = models.BigIntegerField(default=0)
+    last_error = models.TextField(blank=True, default='')
+    etag = models.CharField(max_length=200, blank=True, default='')
+    # Names the current sync run. A run that lost its token stores nothing.
+    token = models.CharField(max_length=32, blank=True, default='')
+
+    class Meta:
+        db_table = 'alias_source'
+
+    def __str__(self):
+        return self.url
+
+
+class AliasSyncEvent(models.Model):
+    """One alias change made by a sync or by a source action."""
+
+    time = models.BigIntegerField()
+    address = models.CharField(max_length=255)
+    action = models.CharField(max_length=20)
+    detail = models.TextField(blank=True, default='')
+
+    class Meta:
+        db_table = 'alias_sync_events'
+
+    def __str__(self):
+        return '%s %s' % (self.address, self.action)
 
 
 class Setting(models.Model):

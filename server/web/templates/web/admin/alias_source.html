@@ -1,0 +1,61 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% comment %}Not in legacy: the server this server gets aliases from (D28).{% endcomment %}
+{% block content_class %}container{% endblock %}
+{% block content %}
+<div class="row pm-pt-11"></div>
+<div class="row pm-pt-10">
+  <div class="col-xs-12">
+    <h4 class="pm-pl-15"><a href="/admin/">Admin</a> / <a href="/admin/aliases">Aliases</a> / Source</h4>
+    <hr />
+    <p>Get aliases from another PagerMon server. The source controls the address, agency, icon, color and alias of its aliases. The filter and the plugins of each alias are always set here. Your local aliases do not change.</p>
+    <form method="post" class="form-horizontal" autocomplete="off">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% include "accounts/_field_h.html" with field=form.url help="The address of the other server, for example https://pager.example.org. With http:// the API key is not encrypted on the network." %}
+      {% if source %}{% include "accounts/_field_h.html" with field=form.apikey help="A key with the scope 'aliases', from Settings on the source server. A key is stored; leave this empty to keep it." %}
+      {% else %}{% include "accounts/_field_h.html" with field=form.apikey help="A key with the scope 'aliases', from Settings on the source server." %}{% endif %}
+      {% include "accounts/_field_h.html" with field=form.interval help="1 to 1440. The full list is sent only when it changed." %}
+      {% include "web/admin/_check.html" with field=form.enabled text="Check the source. When off, the aliases stay as they are." %}
+      <div class="form-group"><div class="col-xs-offset-4 col-sm-offset-3 col-xs-8 col-sm-9">
+        <button type="submit" class="btn btn-success">Save</button>
+        {% if source %}
+        <button type="submit" form="pm-source-sync" class="btn btn-default"{% if not source.enabled %} disabled{% endif %}>Sync Now</button>
+        <button type="submit" form="pm-source-remove" class="btn btn-danger">Remove Source</button>
+        {% endif %}
+      </div></div>
+    </form>
+    {% if source %}
+    <form method="post" action="/admin/aliases/source/sync" id="pm-source-sync" class="hidden">{% csrf_token %}</form>
+    <form method="post" action="/admin/aliases/source/remove" id="pm-source-remove" class="hidden" data-pm-confirm="Remove the alias source? All aliases stay, as local aliases.">{% csrf_token %}</form>
+    <h5>Status</h5>
+    {% if source.last_error %}<div class="alert alert-danger">Last check failed: {{ source.last_error }}</div>{% endif %}
+    <table class="table table-condensed">
+      <tbody>
+        <tr><td>Last check</td><td>{{ last_check|date:'Y-m-d H:i:s'|default:'never' }}</td></tr>
+        <tr><td>Last good check</td><td>{{ last_success|date:'Y-m-d H:i:s'|default:'never' }}</td></tr>
+        <tr><td>Aliases from the source</td><td>{{ synced }}</td></tr>
+        <tr><td>Local aliases that the source also has</td><td>{{ kept }}</td></tr>
+        <tr><td>Aliases removed at the source</td><td>{{ removed }}</td></tr>
+      </tbody>
+    </table>
+    {% endif %}
+    {% if events %}
+    <h5>Changes</h5>
+    <table class="table table-striped table-condensed">
+      <thead><tr><th>Time</th><th>Address</th><th>Change</th><th>Detail</th></tr></thead>
+      <tbody>
+      {% for event in events %}
+        <tr><td class="shrink">{{ event.time|date:'Y-m-d H:i:s' }}</td><td class="pm-mono">{{ event.address }}</td><td class="shrink">{{ event.action }}</td><td>{{ event.detail }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+</div>
+{% include "web/admin/confirm_modal.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'web/js/admin.js' %}" defer></script>
+{% endblock %}

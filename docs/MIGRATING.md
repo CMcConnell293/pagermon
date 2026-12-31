@@ -51,7 +51,7 @@ python manage.py import_legacy --db /old/messages.db \
 | `messageSearch` with `address` and `agency` together | `address OR (source AND agency)` | `(address OR source) AND agency` |
 | `messageSearch` `q` | raw FTS3 syntax; bad syntax gave HTTP 500 | words (all must match); `word*` for prefix |
 | Capcode `pluginconf` that was NULL | `null` | `"{}"` |
-| API key scopes | every key was admin | `ingest` keys may only POST messages |
+| API key scopes | every key was admin | `ingest` keys may only POST messages; `aliases` keys may only read the alias feed |
 | Valid API key when `apiSecurity` is off | ignored | used (full rows in HideCapcode mode) |
 | Session POST to the API | no CSRF check | CSRF token needed; API-key requests do not need one |
 | New: `GET /api/messages?since_id=N` | — | messages with id > N (for polling) |

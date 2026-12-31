@@ -5,6 +5,7 @@ with CSRF tokens. Only an active admin session may use these pages
 (legacy isAdminGUI); others are sent to '/'.
 """
 
+import datetime
 import functools
 import logging
 
@@ -16,8 +17,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.models import ApiKey, User
-from paging import capcodes_csv, queries, settings_store
-from paging.models import Capcode
+from paging import alias_source, capcodes_csv, queries, settings_store
+from paging.models import AliasSyncEvent, Capcode
 from plugins import runner
 from web import admin_forms, settings_forms
 from web.sanitize import clean_html
@@ -25,6 +26,7 @@ from web.views import page_context
 
 log = logging.getLogger(__name__)
 MAX_IMPORT_BYTES = 2 * 1024 * 1024
+SYNC_EVENTS_SHOWN = 200
 
 
 def admin_required(view):
@@ -65,9 +67,20 @@ def admin_home(request):
 
 # -- aliases ------------------------------------------------------------------
 
+SYNCED_TEXT = ('the alias source has this address, so the next sync would '
+               'make it again. Delete it at the source, or use Filter Alias.')
+
+
+def _synced(ids):
+    """The aliases of these ids that a sync would make again."""
+    return Capcode.objects.filter(pk__in=ids, from_source=True,
+                                  source_data__isnull=False)
+
+
 def _aliases_page(request, import_results=None, import_error=None):
     return _render(request, 'web/admin/aliases.html', 'Admin',
                    aliases=capcodes_csv.sorted_capcodes(),
+                   source=alias_source.get_source(),
                    import_results=import_results, import_error=import_error)
 
 
@@ -81,10 +94,15 @@ def aliases(request):
 @require_POST
 def aliases_delete(request):
     ids = _selected_ids(request)
-    deleted, _ = Capcode.objects.filter(pk__in=ids).delete()
+    kept = _synced(ids).count()
+    deleted = Capcode.objects.filter(pk__in=ids).exclude(
+        pk__in=_synced(ids)).delete()[1].get('paging.Capcode', 0)
     if deleted:
-        settings_store.set_value('aliases.refreshRequired', True)
-    messages.success(request, 'Deleted %d aliases' % len(ids))
+        alias_source.aliases_changed()
+    if kept:
+        messages.warning(request, '%d not deleted: %s' % (kept, SYNCED_TEXT))
+    if deleted or not kept:
+        messages.success(request, 'Deleted %d aliases' % deleted)
     return redirect('/admin/aliases')
 
 
@@ -143,12 +161,14 @@ def aliases_import(request):
             capcode = form.save(commit=False)
             if pluginconf is not None:
                 capcode.pluginconf = pluginconf
-            capcode.save()
+            form.write(capcode)
         changed = True
-        results.append((address, capcode.alias,
-                        'updated' if instance else 'created'))
+        result = 'updated' if instance else 'created'
+        if capcode.from_source:
+            result = 'updated (filter and plugins only: from the source)'
+        results.append((address, capcode.alias, result))
     if changed:
-        settings_store.set_value('aliases.refreshRequired', True)
+        alias_source.aliases_changed()
     return _aliases_page(request, import_results=results)
 
 
@@ -172,6 +192,8 @@ def alias_detail(request, alias_id=None):
         messages.error(request, 'Error saving alias')
     return _render(request, 'web/admin/alias_detail.html', 'Admin',
                    form=form, alias=instance,
+                   synced=instance is not None and
+                   _synced([instance.pk]).exists(),
                    existing=getattr(form, 'existing_alias', None),
                    templates=settings_store.get('aliases.templates'))
 
@@ -180,10 +202,104 @@ def alias_detail(request, alias_id=None):
 @require_POST
 def alias_delete(request, alias_id):
     capcode = get_object_or_404(Capcode, pk=alias_id)
+    if _synced([capcode.pk]).exists():
+        messages.error(request, 'Not deleted: ' + SYNCED_TEXT)
+        return redirect('/admin/aliases/%d' % capcode.pk)
     capcode.delete()
-    settings_store.set_value('aliases.refreshRequired', True)
+    alias_source.aliases_changed()
     messages.success(request, 'Alias deleted')
     return redirect('/admin/aliases')
+
+
+# -- alias source (D28) -------------------------------------------------------
+
+def _when(seconds):
+    """Unix seconds -> datetime for the template, or None for never."""
+    return datetime.datetime.fromtimestamp(
+        seconds, datetime.timezone.utc) if seconds else None
+
+
+@admin_required
+@require_http_methods(['GET', 'HEAD', 'POST'])
+def alias_source_page(request):
+    source = alias_source.get_source()
+    form = admin_forms.AliasSourceForm(request.POST or None, instance=source)
+    if request.method == 'POST':
+        if form.is_valid():
+            saved = form.save()
+            log.info('Alias source set to %s by %s', saved.url,
+                     request.user.username)
+            messages.success(request, 'Alias source saved!')
+            return redirect('/admin/aliases/source')
+        messages.error(request, 'Error saving the alias source')
+        source = alias_source.get_source()  # Not the posted values.
+    mine = Capcode.objects.filter(from_source=True)
+    events = [{'time': _when(e.time), 'address': e.address,
+               'action': e.action, 'detail': e.detail}
+              for e in AliasSyncEvent.objects.order_by('-id')[
+                  :SYNC_EVENTS_SHOWN]]
+    return _render(
+        request, 'web/admin/alias_source.html', 'Admin', form=form,
+        source=source,
+        last_check=_when(source.last_check) if source else None,
+        last_success=_when(source.last_success) if source else None,
+        synced=mine.filter(source_data__isnull=False).count(),
+        removed=mine.filter(source_data__isnull=True).count(),
+        kept=Capcode.objects.filter(from_source=False,
+                                    source_data__isnull=False).count(),
+        events=events)
+
+
+@admin_required
+@require_POST
+def alias_source_sync(request):
+    try:
+        counts = alias_source.run(force=True)
+    except alias_source.SyncError as err:
+        messages.error(request, 'Sync failed: %s' % err)
+    else:
+        if counts is None:
+            messages.warning(request, 'No sync: the source is off, or '
+                                      'another sync started.')
+        else:
+            messages.success(request, 'Sync done: %s'
+                             % alias_source.summary(counts))
+    return redirect('/admin/aliases/source')
+
+
+@admin_required
+@require_POST
+def alias_source_remove(request):
+    alias_source.remove_source()
+    log.info('Alias source removed by %s', request.user.username)
+    messages.success(request, 'Alias source removed. All aliases stay, as '
+                              'local aliases.')
+    return redirect('/admin/aliases/source')
+
+
+@admin_required
+@require_POST
+def aliases_use_source(request):
+    changed = alias_source.use_source(_selected_ids(request))
+    messages.success(request, '%d aliases now come from the source'
+                     % changed)
+    return redirect('/admin/aliases')
+
+
+@admin_required
+@require_POST
+def alias_owner(request, alias_id):
+    """Change who controls one alias: the source or this server."""
+    capcode = get_object_or_404(Capcode, pk=alias_id)
+    if request.POST.get('owner') == 'source':
+        done = alias_source.use_source([capcode.pk])
+        text = 'This alias now comes from the source'
+    else:
+        done = alias_source.make_local([capcode.pk])
+        text = 'This alias is now local'
+    if done:
+        messages.success(request, text)
+    return redirect('/admin/aliases/%d' % capcode.pk)
 
 
 # -- users --------------------------------------------------------------------
@@ -396,7 +512,7 @@ def settings_page(request):
 def api_key_new(request):
     name = request.POST.get('name', '').strip()[:100]
     scope = request.POST.get('scope')
-    if not name or scope not in (ApiKey.SCOPE_INGEST, ApiKey.SCOPE_ADMIN):
+    if not name or scope not in dict(ApiKey.SCOPE_CHOICES):
         messages.error(request, 'A key needs a name and a scope.')
         return redirect('/admin/settings')
     _key, raw = ApiKey.objects.create_key(name, scope)

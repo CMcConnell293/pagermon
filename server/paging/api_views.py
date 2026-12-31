@@ -7,11 +7,13 @@ Session requests still get a CSRF check (api_auth.csrf_failure).
 import json
 import logging
 
+from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from paging import api_auth, capcodes_csv, ingest, queries, settings_store
+from paging import (alias_source, api_auth, capcodes_csv, ingest, queries,
+                    settings_store)
 from paging.models import Capcode
 
 log = logging.getLogger(__name__)
@@ -165,12 +167,41 @@ def capcodes(request):
     elif not str(capcode_id).isdigit():
         return JsonResponse({'message': 'Error - invalid id'}, status=400)
     else:
-        updated = Capcode.objects.filter(pk=capcode_id).update(**fields)
-        if not updated:
-            return JsonResponse({'message': 'Capcode not found'}, status=404)
-        capcode = Capcode.objects.get(pk=capcode_id)
-    settings_store.set_value('aliases.refreshRequired', True)
+        with transaction.atomic():
+            capcode = Capcode.objects.filter(pk=capcode_id).first()
+            if capcode is None:
+                return JsonResponse({'message': 'Capcode not found'},
+                                    status=404)
+            if capcode.from_source and any(
+                    getattr(capcode, name) != fields[name]
+                    for name in ('address',) + alias_source.FIELDS):
+                return JsonResponse(
+                    {'message': 'Error - the alias source controls this '
+                                'alias; change it at the source'},
+                    status=409)
+            if capcode.address != fields['address']:
+                fields['source_data'] = None
+            Capcode.objects.filter(pk=capcode_id).update(**fields)
+    alias_source.aliases_changed()
     return HttpResponse(str(capcode.id))
+
+
+@csrf_exempt
+@require_http_methods(['GET'])
+def alias_feed(request):
+    """The alias list for servers that use this server as their alias
+    source (D28). Not in legacy."""
+    viewer = api_auth.get_viewer(request)
+    if not viewer.may_read_aliases:
+        return api_auth.unauthorized()
+    body, etag = alias_source.feed()
+    if request.headers.get('If-None-Match') == etag:
+        response = HttpResponse(status=304)
+    else:
+        response = HttpResponse(body, content_type='application/json')
+    response['ETag'] = etag
+    response['Cache-Control'] = 'private, no-cache'
+    return response
 
 
 @csrf_exempt

@@ -79,8 +79,10 @@ class ApiKey(models.Model):
     """An API key. Only a hash of the key is stored."""
 
     SCOPE_INGEST = 'ingest'
+    SCOPE_ALIASES = 'aliases'
     SCOPE_ADMIN = 'admin'
     SCOPE_CHOICES = [(SCOPE_INGEST, 'Ingest messages only'),
+                     (SCOPE_ALIASES, 'Read the alias feed only'),
                      (SCOPE_ADMIN, 'Full admin API')]
 
     name = models.CharField(max_length=100)

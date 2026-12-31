@@ -14,9 +14,11 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('name', help='A name for the key, e.g. "reader"')
-        parser.add_argument('--scope', choices=['ingest', 'admin'],
+        scopes = [scope for scope, _label in ApiKey.SCOPE_CHOICES]
+        parser.add_argument('--scope', choices=scopes,
                             default='ingest',
                             help='ingest: POST messages only (default); '
+                                 'aliases: read the alias feed only; '
                                  'admin: full admin API')
         parser.add_argument('--stdin', action='store_true',
                             help='Read an existing key from stdin instead '
